@@ -37,6 +37,11 @@ canvas{display:block;touch-action:none;cursor:grab}
 #pt{position:fixed;inset:0;z-index:0;display:flex;background:#000}#pt[hidden]{display:none}
 #pt video{flex:1 1 0;min-width:0;width:100%;height:100%;object-fit:cover}#pt video.m{transform:scaleX(-1)}
 canvas{position:relative;z-index:1}#ui,#exit{z-index:2}
+#web{position:fixed;inset:0;z-index:5;background:#0d1020;display:flex;flex-direction:column}#web[hidden]{display:none}
+.wbar{display:flex;align-items:center;gap:10px;padding:8px max(10px,env(safe-area-inset-left));background:#16181e}
+.wbar button{font:700 15px Inter,system-ui,sans-serif;color:#fff;background:rgba(255,255,255,.14);border:0;border-radius:999px;height:44px;padding:0 16px;white-space:nowrap}
+#wext{background:#4d8dff}#wtitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#aab0bd;font:600 14px Inter,system-ui,sans-serif}
+#wf{flex:1;border:0;width:100%;background:#fff}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#0d1020;font-weight:600;color:#aab0bd;transition:opacity .6s}
 #load.gone{opacity:0;pointer-events:none}
 @media(max-width:700px){.hint{display:none}}
@@ -54,6 +59,7 @@ canvas{position:relative;z-index:1}#ui,#exit{z-index:2}
 </div>
 <button id="exit" hidden>✕ Выйти из режима очков</button>
 <div id="pt" hidden><video id="pt1" muted playsinline autoplay></video><video id="pt2" muted playsinline autoplay></video></div>
+<div id="web" hidden><div class="wbar"><button id="wback">← Nova Home</button><span id="wtitle"></span><button id="wext">Открыть в браузере</button></div><iframe id="wf" title="Сайт" allow="autoplay; fullscreen; camera; microphone; gyroscope; accelerometer; xr-spatial-tracking" allowfullscreen></iframe></div>
 <input type="file" id="file" accept="video/*" hidden>
 <input type="file" id="photo" accept="image/*" hidden>
 
@@ -274,13 +280,13 @@ function vSet(g,p){const rows=[['t','h24','24-часовой формат вре
       T(g,k==='scale'?Math.round(v*100)+'%':(v>0?'+':'')+v,x+w-160,y+41,26,'#fff',700,'center');}
     if(r[0]==='r'){const hv=p.b('reset',x+w-230,y+17,200,48,()=>{S.inst={...DEF_INST};save();toast('Приложения сброшены');});
       g.fillStyle=hv?'#ff6b6b':'rgba(255,107,107,.7)';rr(g,x+w-230,y+17,200,48,24);g.fill();T(g,'Сбросить',x+w-130,y+41,20,'#fff',700,'center');}});
-  T(g,'Меню: зажми пальцы на 1 сек в пустом месте или держи экран двумя пальцами. Нажатие: щипок',40,740,20,'#aab0bd',500);
+  T(g,'Нажатие: наведи палец на кнопку и подержи, или сожми пальцы. Меню: сожми пальцы в пустом месте на 1 сек',40,740,19,'#aab0bd',500);
   T(g,'Nova Home 2.0 · VR-лаунчер, сделанный с Claude',40,790,20,'#7d8494',500);}
 function vZolo(g,p){const a=APPS.zololet;rr(g,40,130,1240,400,30);g.fillStyle=grad(g,40,130,1240,400,a.c1,a.c2);g.fill();glyph(g,a.gl,1000,330,300);
   T(g,a.name,90,248,72,'#fff',800);T(g,a.sub,90,318,30,'rgba(255,255,255,.92)',500);
   const hv=p.b('launch',90,398,270,72,()=>openURL('https://zololet.netlify.app','Зололет'));g.fillStyle=hv?'#fff':'rgba(255,255,255,.9)';rr(g,90,398,270,72,36);g.fill();T(g,'Запустить',225,434,28,a.c2,800,'center');
-  T(g,'Игра откроется в браузере очков: zololet.netlify.app',40,600,24,'#c4c9d4',500);
-  T(g,'Чтобы вернуться в лаунчер, нажми «Назад» в браузере.',40,644,24,'#aab0bd',500);}
+  T(g,'Игра откроется прямо в лаунчере: zololet.netlify.app',40,600,24,'#c4c9d4',500);
+  T(g,'Вернуться в лаунчер — кнопка «← Nova Home» сверху.',40,644,24,'#aab0bd',500);}
 
 /* ---------- клавиатура, браузер, YouTube ---------- */
 const KB={ru:['1234567890','йцукенгшщзх','фывапролджэ','ячсмитьбю'],en:['1234567890','qwertyuiop','asdfghjkl','zxcvbnm']};
@@ -301,12 +307,21 @@ function goYT(q){const s=(q??typed.youtube).trim();openURL(s?'https://www.youtub
 function vBrowser(g,p){field(g,'browser',40,124,1240,'Адрес сайта или что найти','web');
   chips(g,p,[['Google','https://www.google.com'],['YouTube','https://www.youtube.com'],['Википедия','https://ru.wikipedia.org'],['Погода','https://www.google.com/search?q=погода'],['Карты','https://www.google.com/maps'],['Зололет','https://zololet.netlify.app']],206,u=>openURL(u,u.replace(/^https:\/\/(www\.)?/,'')));
   keyboard(g,p,'browser',286,goBrowser);
-  T(g,'Сайт откроется в браузере очков. Вернуться сюда — кнопка «Назад».',40,800,20,'#7d8494',500);}
+  T(g,'Сайты открываются в окне лаунчера, YouTube и Google — во внешнем браузере.',40,800,20,'#7d8494',500);}
 function vYT(g,p){field(g,'youtube',40,124,1240,'Поиск на YouTube','yt');
   chips(g,p,[['Главная',''],['Музыка','музыка'],['Мультики','мультики'],['Игры','игры'],['Майнкрафт','майнкрафт'],['Смешное','смешные видео'],['Спорт','спорт'],['VR 360°','360 VR видео']],206,goYT);
   chips(g,p,[['Mindora Fantasy','Mindora Fantasy'],['Wait, They Sued?','Wait, They Sued?']],266,goYT);
   keyboard(g,p,'youtube',336,()=>goYT());}
-function openURL(u,label){toast('Открываю '+(label||'сайт')+'…');setTimeout(()=>{const s=renderer.xr.getSession();if(s)s.end();location.href=u;},700);}
+/* Сайты: свои открываются прямо в окне лаунчера, а YouTube и Google (они запрещают встраивание) — во внешнем браузере или приложении */
+const EXT=/(^|\.)(youtube\.com|youtu\.be|google\.[a-z.]+)$/i;let webWasStereo=false,webURL='';
+function openExternal(u){let w=null;try{w=window.open(u,'_blank');}catch(e){}if(!w){try{location.assign(u);}catch(e){location.href=u;}}}
+function openURL(u,label){let host='';try{host=new URL(u).hostname;}catch(e){}
+  const s=renderer.xr.getSession();toast('Открываю '+(label||'сайт')+'…');
+  setTimeout(()=>{if(s)s.end();if(EXT.test(host))openExternal(u);else openInside(u,label||host);},350);}
+function openInside(u,label){webURL=u;webWasStereo=stereoOn;if(stereoOn)setStereo(false);
+  $('wtitle').textContent=label||'';$('wf').src=u;$('web').hidden=false;}
+$('wback').addEventListener('click',()=>{$('web').hidden=true;$('wf').src='about:blank';if(webWasStereo)setStereo(true);});
+$('wext').addEventListener('click',()=>openExternal(webURL));
 
 /* ---------- игры на панели ---------- */
 const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
@@ -542,44 +557,97 @@ let envBeforeCam=null;
 function setCam(on){camOn=on;$('cam').classList.toggle('on',on);fitCam();
   if(on){envBeforeCam=S.env;S.env='real';}else if(S.env==='real')S.env=envBeforeCam&&envBeforeCam!=='real'?envBeforeCam:'valley';applyEnv();redrawAll();}
 $('cam').addEventListener('click',async()=>{unlockAudio();if(camOn)return setCam(false);if(await startCam())setCam(true);});
-let hl=null,handRes=null,lastVT=-1,twoT=0,twoDone=false;
+/* ---- трекер рук: распознавание в отдельном потоке (Web Worker), чтобы не тормозил лаунчер ---- */
+const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14',MODEL='https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+const HOPT={runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.5,minHandPresenceConfidence:.5,minTrackingConfidence:.5};
+/* код потока: библиотека и загрузчик wasm вставляются прямо в него — так работает и внутри APK (адрес file://) */
+const WHEAD='self.exports={};self.module={exports:self.exports};\n';
+const WTAIL=`
+;let hl=null,WASM=null;const _f=self.fetch.bind(self);
+self.fetch=(u,o)=>String(u).indexOf('nh.wasm')>=0?Promise.resolve(new Response(WASM,{headers:{'Content-Type':'application/wasm'}})):_f(u,o);
+const _MF=self.ModuleFactory;self.importScripts=function(){self.ModuleFactory=_MF;};
+self.onmessage=async e=>{const d=e.data;
+  if(d.type==='init'){try{WASM=d.wasm;const V=self.exports;const fs={wasmLoaderPath:'nh-loader.js',wasmBinaryPath:'nh.wasm'};
+      const mk=del=>V.HandLandmarker.createFromOptions(fs,Object.assign({baseOptions:{modelAssetBuffer:new Uint8Array(d.model),delegate:del}},d.opt));
+      try{hl=await mk('GPU');}catch(_){hl=await mk('CPU');}postMessage({type:'ready'});}
+    catch(err){postMessage({type:'error',msg:String(err&&err.message||err)});}}
+  else if(d.type==='frame'){let lm=[];try{lm=hl.detectForVideo(d.bmp,d.t).landmarks;}catch(_){}try{d.bmp.close();}catch(_){}postMessage({type:'res',lm});}};`;
+let hw=null,hl=null,hwBusy=false,hwSent=0,handLM=[],handStamp=0,lastVT=-1,twoT=0,twoDone=false,handMode='';
+const get=(u,t)=>fetch(u).then(r=>{if(!r.ok)throw new Error('load '+u);return t?r.text():r.arrayBuffer();});
+async function initWorker(){
+  const [bundle,loader,wasm,model]=await Promise.all([get(MP+'/vision_bundle.cjs',1),get(MP+'/wasm/vision_wasm_internal.js',1),get(MP+'/wasm/vision_wasm_internal.wasm'),get(MODEL)]);
+  return new Promise((res,rej)=>{
+  try{hw=new Worker(URL.createObjectURL(new Blob([WHEAD,bundle,'\n;',loader,WTAIL],{type:'text/javascript'})));}catch(e){rej(e);return;}
+  const to=setTimeout(()=>rej(new Error('timeout')),40000);
+  hw.onmessage=e=>{const d=e.data;if(d.type==='res'){handLM=d.lm||[];handStamp++;hwBusy=false;}
+    else if(d.type==='ready'){clearTimeout(to);res();}else if(d.type==='error'){clearTimeout(to);rej(new Error(d.msg));}};
+  hw.onerror=e=>{clearTimeout(to);rej(new Error(e.message||'worker error'));};
+  hw.postMessage({type:'init',wasm,model,opt:HOPT},[wasm,model]);});}
+function pumpHands(){if(!camVideo||camVideo.readyState<2||camVideo.currentTime===lastVT)return;
+  if(hw){const now=performance.now();if(hwBusy&&now-hwSent<1500)return;lastVT=camVideo.currentTime;hwBusy=true;hwSent=now;
+    createImageBitmap(camVideo).then(b=>hw.postMessage({type:'frame',bmp:b,t:performance.now()},[b])).catch(()=>{hwBusy=false;});}
+  else if(hl){lastVT=camVideo.currentTime;try{handLM=hl.detectForVideo(camVideo,performance.now()).landmarks;handStamp++;}catch(e){}}}
+/* сглаживание One Euro: меньше дрожи, когда рука стоит, и без задержки, когда двигается */
+class OneEuro{constructor(mc=1.4,b=8,dc=1){Object.assign(this,{mc,b,dc,x:null,dx:0});}
+  f(v,dt){if(this.x===null){this.x=v;return v;}const a=c=>1/(1+1/(2*Math.PI*c*dt));
+    const d=(v-this.x)/dt;this.dx+=a(this.dc)*(d-this.dx);const c=this.mc+this.b*Math.abs(this.dx);this.x+=a(c)*(v-this.x);return this.x;}}
 const hMat=new THREE.MeshBasicMaterial({color:0xeaf4ff,fog:false}),hMatP=new THREE.MeshBasicMaterial({color:0x4d8dff,fog:false}),hGeo=new THREE.SphereGeometry(.0075,10,8);
 const BONES=[0,1,1,2,2,3,3,4,0,5,5,6,6,7,7,8,5,9,9,10,10,11,11,12,9,13,13,14,14,15,15,16,13,17,17,18,18,19,19,20,0,17];
 const boneMat=new THREE.LineBasicMaterial({color:0xbfe0ff,transparent:true,opacity:.85,fog:false});
+const ringGeo=new THREE.RingGeometry(.013,.018,32),fillGeo=new THREE.CircleGeometry(.013,32);
 const handViz=[0,1].map(()=>{const g=new THREE.Group();for(let i=0;i<21;i++)g.add(new THREE.Mesh(hGeo,hMat));
   const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(BONES.length*3),3));const bones=new THREE.LineSegments(bg,boneMat);bones.frustumCulled=false;g.add(bones);
   g.visible=false;scene.add(g);
-  const dot=new THREE.Mesh(new THREE.SphereGeometry(.014,12,8),new THREE.MeshBasicMaterial({color:0xffffff,fog:false,depthTest:false}));dot.renderOrder=998;dot.visible=false;scene.add(dot);
-  return {g,dot,pinch:false,last:null};});
+  const dot=new THREE.Group(),ring=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false,transparent:true})),fill=new THREE.Mesh(fillGeo,new THREE.MeshBasicMaterial({color:0x4d8dff,depthTest:false,transparent:true}));
+  ring.renderOrder=fill.renderOrder=998;dot.add(ring,fill);dot.visible=false;scene.add(dot);
+  return {g,dot,fill,pinch:false,last:null,f:null,stamp:-1,depth:.5,dwell:0,dwellKey:null,lock:null,hold:0};});
 async function enableHands(){if(!await startCam())return false;$('hands').textContent='Загружаю руки…';toast('Загружаю трекер рук…');
-  try{if(!hl){const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';const vision=await import(MP+'/vision_bundle.mjs');
-      const fs=await vision.FilesetResolver.forVisionTasks(MP+'/wasm');
-      const mk=d=>vision.HandLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:d},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.5,minTrackingConfidence:.5});
-      try{hl=await mk('GPU');}catch(e){hl=await mk('CPU');}}
-    handsOn=true;$('hands').classList.add('on');$('hands').textContent='Руки включены';retRing.visible=retFill.visible=false;toast('Покажи руку камере и сожми пальцы, чтобы нажать');return true;}
-  catch(e){$('hands').textContent='Руки не загрузились';toast('Трекер рук не загрузился — нужен интернет и Chrome');return false;}}
+  try{if(!hw&&!hl){try{await initWorker();handMode='поток';}
+      catch(we){console.warn('hand worker failed:',we&&we.message||we);if(hw){try{hw.terminate();}catch(_){}hw=null;}
+        const vision=await import(MP+'/vision_bundle.mjs');const fs=await vision.FilesetResolver.forVisionTasks(MP+'/wasm');
+        const mk=d=>vision.HandLandmarker.createFromOptions(fs,Object.assign({baseOptions:{modelAssetPath:MODEL,delegate:d}},HOPT));
+        try{hl=await mk('GPU');}catch(e){hl=await mk('CPU');}handMode='основной';}}
+    handsOn=true;$('hands').classList.add('on');$('hands').textContent='Руки включены';retRing.visible=retFill.visible=false;
+    toast('Наведи палец на кнопку и подержи — или сожми пальцы');return true;}
+  catch(e){$('hands').textContent='Руки не загрузились';toast('Трекер рук не загрузился — нужен интернет');return false;}}
 $('hands').addEventListener('click',async()=>{unlockAudio();
   if(handsOn){handsOn=false;$('hands').classList.remove('on');$('hands').textContent='Руки';handViz.forEach(H=>{H.g.visible=H.dot.visible=false;});if(stereoOn)retRing.visible=retFill.visible=true;return;}
   await enableHands();});
-function handsUpdate(hov,dt){if(!handsOn||!hl||!camVideo||camVideo.readyState<2)return false;
-  if(camVideo.currentTime!==lastVT){lastVT=camVideo.currentTime;try{handRes=hl.detectForVideo(camVideo,performance.now());}catch(e){}}
-  const hands=(handRes?.landmarks||[]).slice().sort((a,b)=>a[0].x-b[0].x);
-  let any=false;camera.getWorldPosition(_o);
+const DWELL=.7;
+function handsUpdate(hov,dt){if(!handsOn||(!hw&&!hl))return false;pumpHands();
+  const hands=handLM.slice().sort((a,b)=>a[0].x-b[0].x);let any=false;camera.getWorldPosition(_o);
   const ndc=p=>{const u=camMirror?1-p.x:p.x;return [((u-cov.ox)/cov.rx)*2-1,-(((p.y-cov.oy)/cov.ry)*2-1)];};
-  handViz.forEach((H,i)=>{const raw=hands[i];H.g.visible=!!raw;if(!raw){H.dot.visible=false;H.pinch=false;H.sm=null;H.hold=0;return;}any=true;
-    H.sm=H.sm?H.sm.map((q,j)=>({x:q.x+(raw[j].x-q.x)*.55,y:q.y+(raw[j].y-q.y)*.55,z:q.z+(raw[j].z-q.z)*.55})):raw.map(p=>({x:p.x,y:p.y,z:p.z}));const lm=H.sm;
-    lm.forEach((p,j)=>{const [x,y]=ndc(p);_v.set(x,y,.5).unproject(camera).sub(_o).normalize();H.g.children[j].position.copy(_o).addScaledVector(_v,clamp(.45-p.z*.6,.3,.6));});
+  handViz.forEach((H,i)=>{const raw=hands[i];H.g.visible=!!raw;
+    if(!raw){H.dot.visible=false;H.pinch=false;H.f=null;H.lm=null;H.hold=0;H.dwell=0;return;}any=true;
+    if(H.stamp!==handStamp){const now=performance.now()/1000,fdt=Math.max(.01,Math.min(.2,now-(H.t||now-.033)));H.t=now;H.stamp=handStamp;
+      if(!H.f)H.f=raw.map(()=>[new OneEuro(),new OneEuro(),new OneEuro(1,3)]);
+      H.lm=raw.map((p,j)=>({x:H.f[j][0].f(p.x,fdt),y:H.f[j][1].f(p.y,fdt),z:H.f[j][2].f(p.z,fdt)}));}
+    const lm=H.lm;
+    const [px,py]=ndc(lm[8]);ray.setFromCamera(_v2.set(px,py),camera);
+    const h=ray.intersectObjects(targets(),false)[0],info=hitInfo(h);
+    H.depth+=((h?clamp(h.distance-.01,.25,1.4):.5)-H.depth)*Math.min(1,dt*10);
+    lm.forEach((p,j)=>{const [x,y]=ndc(p);_v.set(x,y,.5).unproject(camera).sub(_o).normalize();
+      H.g.children[j].position.copy(_o).addScaledVector(_v,Math.max(.15,H.depth+(p.z-lm[8].z)*1.2*H.depth));});
     const pa=H.g.children[21].geometry.attributes.position;BONES.forEach((k,n)=>{const q=H.g.children[k].position;pa.setXYZ(n,q.x,q.y,q.z);});pa.needsUpdate=true;
-    const sz=Math.hypot(lm[0].x-lm[9].x,lm[0].y-lm[9].y)||.1,pd=Math.hypot(lm[4].x-lm[8].x,lm[4].y-lm[8].y)/sz;
-    const [px,py]=ndc({x:(lm[4].x+lm[8].x)/2,y:(lm[4].y+lm[8].y)/2});ray.setFromCamera(_v2.set(px,py),camera);
-    const h=ray.intersectObjects(targets(),false)[0],info=hitInfo(h);H.dot.visible=!!h;if(h)H.dot.position.copy(h.point);
+    H.dot.visible=!!h;if(h){H.dot.position.copy(h.point).addScaledVector(ray.ray.direction,-.005);H.dot.quaternion.copy(camera.quaternion);}
     if(info?.b)hov.set(info.p,info.b.id);
-    if(!H.pinch&&pd<.28){H.pinch=true;H.last=null;H.hold=0;H.empty=!info;H.toggled=false;if(info)activate(info);}else if(H.pinch&&pd>.42){H.pinch=false;H.last=null;}
+    const sz=Math.hypot(lm[0].x-lm[9].x,lm[0].y-lm[9].y)||.1,pd=Math.hypot(lm[4].x-lm[8].x,lm[4].y-lm[8].y)/sz;
+    const ext=Math.hypot(lm[8].x-lm[0].x,lm[8].y-lm[0].y)>Math.hypot(lm[6].x-lm[0].x,lm[6].y-lm[0].y)*1.12;
+    // щипок
+    if(!H.pinch&&pd<.28){H.pinch=true;H.last=null;H.hold=0;H.empty=!info;H.toggled=false;H.dwell=0;if(info){activate(info);H.lock=keyOf(info);}}
+    else if(H.pinch&&pd>.42){H.pinch=false;H.last=null;}
     if(H.pinch){H.hold+=dt;if(H.empty&&!info&&!H.toggled&&H.hold>.8&&S.app!=='paint'){H.toggled=true;toggleMenu();}}
+    // простое нажатие: навёл палец на кнопку и подержал
+    const key=keyOf(info);if(key!==H.lock)H.lock=null;
+    if(key&&!H.pinch&&ext&&key!==H.lock){if(key===H.dwellKey)H.dwell+=dt;else{H.dwellKey=key;H.dwell=0;}
+      const need=info.bal?.25:DWELL;if(H.dwell>=need){activate(info);H.lock=key;H.dwell=0;}}
+    else{H.dwell=0;H.dwellKey=key;}
+    H.fill.scale.setScalar(Math.max(.001,clamp(H.dwell/(info?.bal?.25:DWELL),0,1)));
     for(let j=0;j<21;j++)H.g.children[j].material=H.pinch?hMatP:hMat;
-    if(H.pinch&&!info&&S.app==='paint')stroke(H,ray.ray.at(1.2,new V3()));});
+    if(H.pinch&&!info&&S.app==='paint')stroke(H,ray.ray.at(H.depth,new V3()));});
   if(handViz[0].pinch&&handViz[1].pinch&&handViz[0].g.visible&&handViz[1].g.visible){twoT+=dt;if(twoT>.6&&!twoDone){twoDone=true;toggleMenu();}}else{twoT=0;twoDone=false;}
   return any;}
+function keyOf(info){return info?.b?info.p.mesh.id+':'+info.b.id:info?.bal?'bal'+info.bal.id:null;}
 function toggleMenu(){menuOn=!menuOn;if(menuOn&&!S.app)S.win=true;beep(menuOn?880:440,.1);toast(menuOn?'Меню открыто':'Меню скрыто — зажми пальцы, чтобы открыть');redrawAll();}
 function gyroCam(){const D=THREE.MathUtils.degToRad,o=D(window.screen.orientation?.angle??window.orientation??0);
   _e.set(D(ori.beta),D(ori.alpha),-D(ori.gamma),'YXZ');camera.quaternion.setFromEuler(_e).multiply(_q1).multiply(_q0.setFromAxisAngle(Z,-o));
