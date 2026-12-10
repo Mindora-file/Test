@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Жеті тандыр — восточная кухня в Шымкенте</title>
+<meta name="description" content="Жеті тандыр — сеть кафе восточной и национальной кухни в Шымкенте. Самса и нан из тандыра, плов, лагман, манты. Меню, филиалы, бронь стола, доставка.">
+<meta name="theme-color" content="#16130f">
+<meta property="og:title" content="Жеті тандыр — восточная кухня в Шымкенте">
+<meta property="og:description" content="Самса и нан из тандыра, плов, лагман, манты. Бронь стола и доставка.">
+<meta property="og:image" content="img/hero.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Manrope:wght@400;500;600;700&display=swap&subset=cyrillic-ext" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ================= ШАПКА ================= -->
+<header class="header" id="header">
+  <a href="#top" class="brand" aria-label="Жеті тандыр">
+    <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3c-7 0-11 5-11 11v14c0 5 4 9 11 9s11-4 11-9V14C31 8 27 3 20 3Z" fill="none" stroke="currentColor" stroke-width="1.6"/><ellipse cx="20" cy="10" rx="6" ry="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M14 23c2-3 4-3 6 0s4 3 6 0" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+    <span class="brand-name">ЖЕТІ ТАНДЫР<small data-i18n="brand_sub">восточная кухня · Шымкент</small></span>
+  </a>
+
+  <nav class="nav" id="nav">
+    <a href="#menu" data-i18n="nav_menu">Меню</a>
+    <a href="#reviews" data-i18n="nav_reviews">Отзывы</a>
+    <a href="#branches" data-i18n="nav_branches">Филиалы</a>
+    <a href="#booking" data-i18n="nav_booking">Бронь</a>
+  </nav>
+
+  <div class="header-right">
+    <div class="lang" role="group" aria-label="Язык">
+      <button data-lang="kz">🇰🇿 Қаз</button>
+      <button data-lang="ru" class="on">🇷🇺 Рус</button>
+    </div>
+    <button class="icon-btn cart-trigger" aria-label="Корзина">
+      <svg viewBox="0 0 24 24"><path d="M6 6h15l-1.5 8.5a2 2 0 0 1-2 1.5H9a2 2 0 0 1-2-1.6L5 3H2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="20" r="1.4" fill="currentColor"/><circle cx="18" cy="20" r="1.4" fill="currentColor"/></svg>
+      <span class="badge" id="cartCount" hidden>0</span>
+    </button>
+    <button class="icon-btn burger" id="burger" aria-label="Навигация"><span></span><span></span></button>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- ================= ГЛАВНЫЙ ЭКРАН ================= -->
+<section class="hero">
+  <img class="hero-bg" src="img/hero.jpg" alt="" onerror="this.remove()">
+  <div class="hero-content">
+    <p class="kicker" data-i18n="hero_kicker">Сеть кафе · 13 филиалов в Шымкенте</p>
+    <h1 data-i18n="hero_title">Тандыр, казан<br>и тёплый дастархан</h1>
+    <p class="hero-text" data-i18n="hero_text">Самса и нан прямо со стенок тандыра, плов на углях, лагман ручной тяжки. Готовим так, как принимают гостей дома.</p>
+    <div class="hero-actions">
+      <a href="#booking" class="btn btn-primary" data-i18n="cta_book">Забронировать стол</a>
+      <a href="#menu" class="btn btn-line" data-i18n="cta_menu">Меню и доставка</a>
+    </div>
+    <div class="hero-meta">
+      <span class="open-status" id="openStatus"></span>
+      <span class="rating-chip" id="heroRating" hidden></span>
+    </div>
+  </div>
+  <div class="socials hero-socials">
+    <a class="soc soc-wa" data-wa target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15l-1.4 5 5.1-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.8-1.2s.2-1.1.1-1.2-.2-.1-.5-.3Z"/></svg></a>
+    <a class="soc soc-ig" data-ig target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor"/></svg></a>
+    <button class="soc soc-gis" data-nearest aria-label="2ГИС — ближайший филиал"><span>2ГИС</span></button>
+  </div>
+</section>
+
+<!-- ================= ПРЕИМУЩЕСТВА ================= -->
+<section class="facts">
+  <div class="fact"><b>13</b><span data-i18n="f1">филиалов по городу</span></div>
+  <div class="fact"><b data-i18n="f2b">Халал</b><span data-i18n="f2">только халал продукты</span></div>
+  <div class="fact"><b data-i18n="f3b">Тандыр</b><span data-i18n="f3">выпечка весь день</span></div>
+  <div class="fact"><b data-i18n="f4b">Доставка</b><span data-i18n="f4">по всему Шымкенту</span></div>
+</section>
+
+<!-- ================= МЕНЮ ================= -->
+<section class="section" id="menu">
+  <header class="sec-head">
+    <p class="kicker" data-i18n="menu_kicker">Мәзір</p>
+    <h2 data-i18n="menu_title">Меню</h2>
+    <p class="sec-sub" data-i18n="menu_sub">Добавьте блюда в корзину и оформите доставку или самовывоз.</p>
+  </header>
+  <div class="menu-bar">
+    <div class="chips" id="tabs"></div>
+    <label class="search-wrap"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input type="search" id="search" data-i18n-ph="search_ph" placeholder="Найти блюдо"></label>
+  </div>
+  <div class="menu-grid" id="menuGrid"></div>
+  <p class="note" data-i18n="price_note">Цены ориентировочные, точные — у администратора филиала.</p>
+</section>
+
+<!-- ================= АТМОСФЕРА (фото из img/) ================= -->
+<section class="section dark" id="gallery">
+  <header class="sec-head">
+    <p class="kicker" data-i18n="gal_kicker">Атмосфера</p>
+    <h2 data-i18n="gal_title">Как дома у апашки</h2>
+  </header>
+  <div class="gallery" id="galleryGrid"></div>
+</section>
+
+<!-- ================= ОТЗЫВЫ ================= -->
+<section class="section" id="reviews">
+  <header class="sec-head">
+    <p class="kicker" data-i18n="rev_kicker">Пікірлер</p>
+    <h2 data-i18n="rev_title">Что говорят гости</h2>
+    <div class="rating-big" id="ratingBig" hidden></div>
+  </header>
+  <div class="reviews" id="reviewList"></div>
+  <div class="center"><a class="btn btn-line dark-line" id="allReviews" target="_blank" rel="noopener" data-i18n="rev_all">Все отзывы в 2ГИС</a></div>
+
+  <div class="feedback">
+    <div class="seg" id="fbTabs">
+      <button class="on" data-fb="review" data-i18n="fb_review">Оставить отзыв</button>
+      <button data-fb="complaint" data-i18n="fb_complaint">Жалоба / предложение</button>
+    </div>
+    <form class="form" id="feedbackForm" novalidate>
+      <div class="stars" id="stars" role="radiogroup" aria-label="Оценка">
+        <button type="button" data-v="1">★</button><button type="button" data-v="2">★</button><button type="button" data-v="3">★</button><button type="button" data-v="4">★</button><button type="button" data-v="5">★</button>
+      </div>
+      <div class="row">
+        <label><span data-i18n="l_name">Имя</span><input name="name" required autocomplete="name"></label>
+        <label><span data-i18n="l_phone">Телефон</span><input name="phone" type="tel" autocomplete="tel" placeholder="+7 7__ ___ __ __" data-fb-only="complaint"></label>
+      </div>
+      <label><span data-i18n="l_branch">Филиал</span><select name="branch" class="branch-select"></select></label>
+      <label><span id="fbTextLabel" data-i18n="l_review">Ваш отзыв</span><textarea name="message" rows="4" required></textarea></label>
+      <button class="btn btn-primary wide" type="submit" data-i18n="send">Отправить</button>
+      <p class="form-hint" id="fbHint" data-i18n="fb_hint">Сообщение получит администрация сети.</p>
+    </form>
+  </div>
+</section>
+
+<!-- ================= ФИЛИАЛЫ ================= -->
+<section class="section sand" id="branches">
+  <header class="sec-head">
+    <p class="kicker" data-i18n="br_kicker">Филиалдар</p>
+    <h2 data-i18n="br_title">Филиалы</h2>
+  </header>
+  <div class="branch-bar">
+    <label class="search-wrap"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input type="search" id="branchSearch" data-i18n-ph="branch_ph" placeholder="Улица или район"></label>
+    <button class="btn btn-primary" data-nearest data-i18n="nearest">Ближайший филиал в 2ГИС</button>
+  </div>
+  <div class="branches" id="branchList"></div>
+</section>
+
+<!-- ================= БРОНЬ ================= -->
+<section class="section dark" id="booking">
+  <div class="booking">
+    <div class="booking-info">
+      <p class="kicker" data-i18n="bk_kicker">Үстел брондау</p>
+      <h2 data-i18n="bk_title">Забронировать стол</h2>
+      <p data-i18n="bk_text">Семейный ужин, день рождения или той — оставьте заявку, администратор перезвонит и подтвердит бронь.</p>
+      <ul class="ticks">
+        <li data-i18n="bk1">Залы, кабинки и тапчаны</li>
+        <li data-i18n="bk2">Банкеты и тои</li>
+        <li data-i18n="bk3">Детские стульчики</li>
+      </ul>
+    </div>
+    <form class="form light" id="bookingForm" novalidate>
+      <div class="row">
+        <label><span data-i18n="l_name">Имя</span><input name="name" required autocomplete="name"></label>
+        <label><span data-i18n="l_phone">Телефон</span><input name="phone" type="tel" required autocomplete="tel" placeholder="+7 7__ ___ __ __"></label>
+      </div>
+      <div class="row three">
+        <label><span data-i18n="l_date">Дата</span><input name="date" type="date" required></label>
+        <label><span data-i18n="l_time">Время</span><input name="time" type="time" required value="19:00"></label>
+        <label><span data-i18n="l_guests">Гостей</span><input name="guests" type="number" min="1" max="200" value="4" required></label>
+      </div>
+      <label><span data-i18n="l_branch">Филиал</span><select name="branch" class="branch-select"></select></label>
+      <label><span data-i18n="l_zone">Где сесть</span>
+        <select name="zone">
+          <option value="Общий зал" data-i18n="z1">Общий зал</option>
+          <option value="Кабинка" data-i18n="z2">Отдельная кабинка</option>
+          <option value="Тапчан" data-i18n="z3">Тапчан</option>
+          <option value="Банкет" data-i18n="z4">Банкет / той</option>
+        </select>
+      </label>
+      <label><span data-i18n="l_comment">Комментарий</span><textarea name="comment" rows="2"></textarea></label>
+      <button class="btn btn-primary wide" type="submit" data-i18n="bk_send">Отправить заявку</button>
+    </form>
+  </div>
+</section>
+
+</main>
+
+<!-- ================= ПОДВАЛ ================= -->
+<footer class="footer">
+  <div class="footer-top">
+    <a href="#top" class="brand"><svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3c-7 0-11 5-11 11v14c0 5 4 9 11 9s11-4 11-9V14C31 8 27 3 20 3Z" fill="none" stroke="currentColor" stroke-width="1.6"/><ellipse cx="20" cy="10" rx="6" ry="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M14 23c2-3 4-3 6 0s4 3 6 0" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span class="brand-name">ЖЕТІ ТАНДЫР<small data-i18n="brand_sub">восточная кухня · Шымкент</small></span></a>
+    <div class="socials">
+      <a class="soc soc-wa" data-wa target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15l-1.4 5 5.1-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Z"/></svg></a>
+      <a class="soc soc-ig" data-ig target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor"/></svg></a>
+      <button class="soc soc-gis" data-nearest aria-label="2ГИС"><span>2ГИС</span></button>
+    </div>
+  </div>
+  <p class="footer-note" data-i18n="footer_note">Тестовая версия сайта. Цены и данные будут уточнены с администрацией.</p>
+</footer>
+
+<!-- ================= НИЖНЯЯ ПАНЕЛЬ (телефон) ================= -->
+<nav class="dock" aria-label="Быстрые действия">
+  <a data-wa target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15l-1.4 5 5.1-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Z"/></svg><span>WhatsApp</span></a>
+  <a data-tel><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2Z"/></svg><span data-i18n="d_call">Звонок</span></a>
+  <button data-nearest><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>2ГИС</span></button>
+  <button class="cart-trigger dock-cart"><svg viewBox="0 0 24 24"><path d="M6 6h15l-1.5 8.5a2 2 0 0 1-2 1.5H9a2 2 0 0 1-2-1.6L5 3H2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="dockTotal" data-i18n="d_cart">Корзина</span></button>
+</nav>
+
+<!-- ================= КОРЗИНА ================= -->
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Корзина" aria-hidden="true">
+  <div class="drawer-head">
+    <h3 data-i18n="cart_title">Ваш заказ</h3>
+    <button class="icon-btn" id="cartClose" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+  </div>
+  <div class="drawer-body" id="cartItems"></div>
+  <div class="drawer-foot">
+    <div class="seg" id="orderType">
+      <button class="on" data-v="delivery" data-i18n="delivery">Доставка</button>
+      <button data-v="pickup" data-i18n="pickup">Самовывоз</button>
+    </div>
+    <input id="address" class="field" data-i18n-ph="address_ph" placeholder="Адрес доставки">
+    <select id="cartBranch" class="field branch-select"></select>
+    <div class="total"><span data-i18n="total">Итого</span><b id="cartTotal">0 ₸</b></div>
+    <button class="btn btn-primary wide" id="checkout" data-i18n="checkout">Оформить через WhatsApp</button>
+  </div>
+</aside>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
