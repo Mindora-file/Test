@@ -308,13 +308,13 @@ function keyboard(g,p,f,y0,go){const rows=KB[kbLang],kw=100,kh=70,gap=10;
    ['sp','пробел',420,()=>typed[f]+=' '],['bs','⌫ стереть',190,()=>typed[f]=typed[f].slice(0,-1)],['go','Найти',250,go]].forEach(([id,l,w,fn])=>{btn(g,p,'kb'+id,l,x,y,w,kh,fn,id==='go',24);x+=w+10;});}
 function goBrowser(){const s=typed.browser.trim();if(!s)return;
   const isUrl=!s.includes(' ')&&/\.[a-zа-я]{2,}/i.test(s);openWeb('browser',isUrl?(/^https?:\/\//.test(s)?s:'https://'+s):'https://ya.ru/search/?text='+encodeURIComponent(s),isUrl?s:'Яндекс');}
-const ytURL=s=>s?'https://yandex.ru/video/search?text='+encodeURIComponent(s+' youtube'):'https://yandex.ru/video/search?text=youtube';
-function goYT(q){const s=(q??typed.youtube).trim();openWeb('youtube',ytURL(s),'YouTube · Яндекс Видео');}
+const ytURL=s=>'https://ya.ru/search/?text='+encodeURIComponent(s?s+' youtube':'youtube');
+function goYT(q){const s=(q??typed.youtube).trim();openWeb('youtube',ytURL(s),'YouTube · Яндекс');}
 function vBrowser(g,p){field(g,'browser',40,124,1240,'Адрес сайта или что найти','web');
-  chips(g,p,[['Яндекс','https://ya.ru'],['Видео','https://yandex.ru/video/'],['Википедия','https://ru.wikipedia.org'],['Погода','https://yandex.ru/pogoda'],['Карты','https://yandex.ru/maps'],['Зололет','https://zololet.netlify.app']],206,u=>openWeb('browser',u,u.replace(/^https:\/\/(www\.)?/,'')));
+  chips(g,p,[['Яндекс','https://ya.ru'],['Видео','https://ya.ru/search/?text=видео'],['Википедия','https://ru.wikipedia.org'],['Погода','https://yandex.ru/pogoda'],['Карты','https://yandex.ru/maps'],['Зололет','https://zololet.netlify.app']],206,u=>openWeb('browser',u,u.replace(/^https:\/\/(www\.)?/,'')));
   keyboard(g,p,'browser',286,goBrowser);
   T(g,'Сайт открывается в окне слева. Окно двигается за верхнюю полоску, ⤢ — на весь экран.',40,800,20,'#7d8494',500);}
-function vYT(g,p){field(g,'youtube',40,124,1240,'Поиск видео YouTube через Яндекс','yt');
+function vYT(g,p){field(g,'youtube',40,124,1240,'Поиск YouTube через Яндекс','yt');
   chips(g,p,[['Все видео',''],['Музыка','музыка'],['Мультики','мультики'],['Игры','игры'],['Майнкрафт','майнкрафт'],['Смешное','смешные видео'],['Спорт','спорт'],['VR 360°','360 VR видео']],206,goYT);
   chips(g,p,[['Mindora Fantasy','Mindora Fantasy'],['Wait, They Sued?','Wait, They Sued?']],266,goYT);
   keyboard(g,p,'youtube',336,()=>goYT());}
@@ -349,7 +349,8 @@ function openWeb(kind,url,title){let host='';try{host=new URL(url).hostname;}cat
   if(EXT.test(host)){toast('Открываю '+title+' во внешнем браузере…');setTimeout(()=>openExternal(url),300);return null;}
   if(renderer.xr.isPresenting){renderer.xr.getSession()?.end();}
   if(stereoOn){webWasStereo=true;setStereo(false);toast('Окна сайтов видно без режима очков');}
-  const W=wins[kind]||makeWin(kind);loadWin(W,url,title);W.obj.visible=true;W.open=true;placeWin(W);return W;}
+  const W=wins[kind]||makeWin(kind);loadWin(W,url,title);W.obj.visible=true;W.open=true;placeWin(W);
+  if(innerWidth<innerHeight&&!W.max)toggleMax(W);return W;}
 function closeWin(kind){const W=wins[kind];if(!W)return;if(W.max)toggleMax(W);W.obj.visible=false;W.open=false;
   W.iframe.removeAttribute('srcdoc');W.iframe.src='about:blank';W.iframe.dataset.u='';W.same=false;W.html=null;padKeys(new Set());
   if(kind==='cinema'&&S.app==='cinema')cineScreen.visible=true;
@@ -461,7 +462,7 @@ function drawHud(g,p){if(!S.app)return;rr(g,0,0,900,130,40);g.fillStyle='#16181e
     else{T(g,'Очки: '+bal.score,36,65,40,'#fff',800);T(g,'0:'+String(Math.ceil(bal.time)).padStart(2,'0'),330,65,40,bal.time<10?'#ff8fa3':'#fff',800);}
     b('again','Заново',560,150,startBalloons,true);b('exit','Выход',730,140,exit);}
   if(S.app==='cinema'){const web=wins.cinema?.open;
-    b('find','Найти фильм',40,210,()=>{cineScreen.visible=false;openWeb('cinema','https://yandex.ru/video/search?text='+encodeURIComponent('фильм'),'Кинозал · Яндекс Видео');},true);
+    b('find','Найти фильм',40,210,()=>{cineScreen.visible=false;openWeb('cinema','https://ya.ru/search/?text='+encodeURIComponent('фильм смотреть онлайн'),'Кинозал · Яндекс');},true);
     b('file',web?'Свой файл':(cinPlay?'Пауза':'Играть'),262,160,()=>{if(web){closeWin('cinema');$('file').click();}else if(video)togglePlay();else $('file').click();});
     b('bg','Фон',434,120,nextCineBg);b('max','Экран ⤢',566,150,()=>{if(wins.cinema?.open)toggleMax(wins.cinema);else toast('Сначала нажми «Найти фильм»');});b('exit','Выход',728,130,exit);}
   if(S.app==='paint'){PCOL.forEach((c,i)=>{const x=36+i*58,hv=p.b('c'+i,x-4,37,56,56,()=>pcol=i);g.fillStyle=c;g.beginPath();g.arc(x+24,65,pcol===i?23:18,0,7);g.fill();
@@ -485,7 +486,7 @@ function redrawAll(){win.draw();dock.draw();hud.draw();}
 function install(id){installing[id]=0;}
 function openApp(id){if(S.app)closeApp();
   if(PANEL_APPS.includes(id)){S.view='app:'+id;S.win=true;
-    if(id==='youtube'&&!wins.youtube?.open)openWeb('youtube',ytURL(''),'YouTube · Яндекс Видео');
+    if(id==='youtube'&&!wins.youtube?.open)openWeb('youtube',ytURL(''),'YouTube · Яндекс');
     if(id==='browser'&&!wins.browser?.open)openWeb('browser','https://ya.ru','Браузер · Яндекс');return;}
   S.app=id;S.win=false;
   if(id==='balloons')startBalloons();
