@@ -302,14 +302,14 @@ function keyboard(g,p,f,y0,go){const rows=KB[kbLang],kw=100,kh=70,gap=10;
   [['lang',kbLang==='ru'?'EN':'RU',120,()=>kbLang=kbLang==='ru'?'en':'ru'],['dot','.',80,()=>typed[f]+='.'],['sl','/',80,()=>typed[f]+='/'],
    ['sp','пробел',420,()=>typed[f]+=' '],['bs','⌫ стереть',190,()=>typed[f]=typed[f].slice(0,-1)],['go','Найти',250,go]].forEach(([id,l,w,fn])=>{btn(g,p,'kb'+id,l,x,y,w,kh,fn,id==='go',24);x+=w+10;});}
 function goBrowser(){const s=typed.browser.trim();if(!s)return;
-  const isUrl=!s.includes(' ')&&/\.[a-zа-я]{2,}/i.test(s);openURL(isUrl?(/^https?:\/\//.test(s)?s:'https://'+s):'https://www.google.com/search?q='+encodeURIComponent(s),isUrl?s:'поиск');}
-function goYT(q){const s=(q??typed.youtube).trim();openURL(s?'https://www.youtube.com/results?search_query='+encodeURIComponent(s):'https://www.youtube.com/','YouTube');}
+  const isUrl=!s.includes(' ')&&/\.[a-zа-я]{2,}/i.test(s);openURL(isUrl?(/^https?:\/\//.test(s)?s:'https://'+s):'https://ya.ru/search/?text='+encodeURIComponent(s),isUrl?s:'Яндекс');}
+function goYT(q){const s=(q??typed.youtube).trim();openURL(s?'https://yandex.ru/video/search?text='+encodeURIComponent(s+' youtube'):'https://yandex.ru/video/','Яндекс Видео');}
 function vBrowser(g,p){field(g,'browser',40,124,1240,'Адрес сайта или что найти','web');
-  chips(g,p,[['Google','https://www.google.com'],['YouTube','https://www.youtube.com'],['Википедия','https://ru.wikipedia.org'],['Погода','https://www.google.com/search?q=погода'],['Карты','https://www.google.com/maps'],['Зололет','https://zololet.netlify.app']],206,u=>openURL(u,u.replace(/^https:\/\/(www\.)?/,'')));
+  chips(g,p,[['Яндекс','https://ya.ru'],['Видео','https://yandex.ru/video/'],['Википедия','https://ru.wikipedia.org'],['Погода','https://yandex.ru/pogoda'],['Карты','https://yandex.ru/maps'],['Зололет','https://zololet.netlify.app']],206,u=>openURL(u,u.replace(/^https:\/\/(www\.)?/,'')));
   keyboard(g,p,'browser',286,goBrowser);
-  T(g,'Сайты открываются в окне лаунчера, YouTube и Google — во внешнем браузере.',40,800,20,'#7d8494',500);}
-function vYT(g,p){field(g,'youtube',40,124,1240,'Поиск на YouTube','yt');
-  chips(g,p,[['Главная',''],['Музыка','музыка'],['Мультики','мультики'],['Игры','игры'],['Майнкрафт','майнкрафт'],['Смешное','смешные видео'],['Спорт','спорт'],['VR 360°','360 VR видео']],206,goYT);
+  T(g,'Поиск через Яндекс. Сайты открываются в окне лаунчера, сверху есть «Открыть в браузере».',40,800,20,'#7d8494',500);}
+function vYT(g,p){field(g,'youtube',40,124,1240,'Поиск видео YouTube через Яндекс','yt');
+  chips(g,p,[['Все видео',''],['Музыка','музыка'],['Мультики','мультики'],['Игры','игры'],['Майнкрафт','майнкрафт'],['Смешное','смешные видео'],['Спорт','спорт'],['VR 360°','360 VR видео']],206,goYT);
   chips(g,p,[['Mindora Fantasy','Mindora Fantasy'],['Wait, They Sued?','Wait, They Sued?']],266,goYT);
   keyboard(g,p,'youtube',336,()=>goYT());}
 /* Сайты: свои открываются прямо в окне лаунчера, а YouTube и Google (они запрещают встраивание) — во внешнем браузере или приложении */
