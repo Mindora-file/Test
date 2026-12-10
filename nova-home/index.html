@@ -307,15 +307,14 @@ function keyboard(g,p,f,y0,go){const rows=KB[kbLang],kw=100,kh=70,gap=10;
   [['lang',kbLang==='ru'?'EN':'RU',120,()=>kbLang=kbLang==='ru'?'en':'ru'],['dot','.',80,()=>typed[f]+='.'],['sl','/',80,()=>typed[f]+='/'],
    ['sp','пробел',420,()=>typed[f]+=' '],['bs','⌫ стереть',190,()=>typed[f]=typed[f].slice(0,-1)],['go','Найти',250,go]].forEach(([id,l,w,fn])=>{btn(g,p,'kb'+id,l,x,y,w,kh,fn,id==='go',24);x+=w+10;});}
 function goBrowser(){const s=typed.browser.trim();if(!s)return;
-  const isUrl=!s.includes(' ')&&/\.[a-zа-я]{2,}/i.test(s);openWeb('browser',isUrl?(/^https?:\/\//.test(s)?s:'https://'+s):'https://yandex.kz/search/?text='+encodeURIComponent(s),isUrl?s:'Яндекс');}
-const ytURL=s=>s?'https://yandex.kz/video/search?text='+encodeURIComponent(s):'https://yandex.kz/video/';
-function goYT(q){const s=(q??typed.youtube).trim();openWeb('youtube',ytURL(s),'Яндекс Видео');}
-function vBrowser(g,p){field(g,'browser',40,124,1240,'Адрес сайта или что найти','web');
-  chips(g,p,[['Яндекс','https://yandex.kz'],['Видео','https://yandex.kz/video/'],['Википедия','https://ru.wikipedia.org'],['Погода','https://yandex.kz/pogoda'],['Карты','https://yandex.kz/maps'],['Зололет','https://zololet.netlify.app']],206,u=>openWeb('browser',u,u.replace(/^https:\/\/(www\.)?/,'')));
+  const isUrl=!s.includes(' ')&&/\.[a-zа-я]{2,}/i.test(s);openWeb('browser',isUrl?(/^https?:\/\//.test(s)?s:'https://'+s):'https://ru.m.wikipedia.org/w/index.php?search='+encodeURIComponent(s),isUrl?s:'Википедия');}
+function goYT(q){const s=(q??typed.youtube).trim();openYT(s);}
+function vBrowser(g,p){field(g,'browser',40,124,1240,'Адрес сайта или поиск по Википедии','web');
+  chips(g,p,[['YouTube','yt:'],['Википедия','https://ru.m.wikipedia.org'],['Зололет','https://zololet.netlify.app'],['Погода','https://wttr.in/Almaty?lang=ru']],206,u=>u==='yt:'?openYT(''):openWeb('browser',u,u.replace(/^https:\/\/(www\.)?/,'')));
   keyboard(g,p,'browser',286,goBrowser);
   T(g,'Сайт открывается в окне слева. Окно двигается за верхнюю полоску, ⤢ — на весь экран.',40,800,20,'#7d8494',500);}
-function vYT(g,p){field(g,'youtube',40,124,1240,'Поиск в Яндекс Видео','yt');
-  chips(g,p,[['Все видео',''],['Музыка','музыка'],['Мультики','мультики'],['Игры','игры'],['Майнкрафт','майнкрафт'],['Смешное','смешные видео'],['Спорт','спорт'],['VR 360°','360 VR видео']],206,goYT);
+function vYT(g,p){field(g,'youtube',40,124,1240,'Поиск на YouTube','yt');
+  chips(g,p,[['Популярное',''],['Музыка','музыка'],['Мультики','мультики'],['Игры','игры'],['Майнкрафт','майнкрафт'],['Смешное','смешные видео'],['Спорт','спорт'],['VR 360°','360 VR видео']],206,goYT);
   chips(g,p,[['Mindora Fantasy','Mindora Fantasy'],['Wait, They Sued?','Wait, They Sued?']],266,goYT);
   keyboard(g,p,'youtube',336,()=>goYT());}
 /* Сайты: свои открываются прямо в окне лаунчера, а YouTube и Google (они запрещают встраивание) — во внешнем браузере или приложении */
@@ -360,6 +359,78 @@ function toggleMax(W){W.max=!W.max;
   else{try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}catch(e){}W.el.classList.remove('max');W.holder.appendChild(W.el);placeWin(W);}}
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)Object.values(wins).forEach(W=>{if(W.max)toggleMax(W);});});
 function openURL(u,label){openWeb('browser',u,label||'Браузер');}
+/* ---------- встроенный YouTube: своя страница с поиском и плеером, поэтому работает в окне лаунчера ---------- */
+const YT_INV=['https://inv.nadeko.net','https://yewtu.be','https://invidious.nerdvpn.de','https://iv.ggtyler.dev','https://invidious.privacyredirect.com'];
+const YT_PIPED=['https://pipedapi.kavin.rocks','https://pipedapi.adminforge.de','https://api.piped.private.coffee'];
+function ytAppHTML(q,title){return `<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+body{margin:0;background:#0f0f10;color:#fff;font:16px system-ui,sans-serif}
+header{position:sticky;top:0;display:flex;gap:10px;padding:14px;background:#0f0f10;z-index:2}
+#q{flex:1;min-width:0;height:50px;border-radius:25px;border:1px solid #333;background:#181818;color:#fff;padding:0 20px;font-size:19px}
+button{height:50px;border:0;border-radius:25px;padding:0 22px;background:#ff3b3b;color:#fff;font:700 17px system-ui,sans-serif;cursor:pointer}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:0 14px 8px}.chips button{background:#272727;height:42px;flex:none;font-weight:600}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px;padding:14px}
+.v{cursor:pointer}.v img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;background:#222;display:block}
+.v b{display:block;margin-top:8px;font-size:16px;line-height:1.3;max-height:2.6em;overflow:hidden}.v span{color:#aaa;font-size:14px}
+#player{display:none;padding:0 14px 14px}#player.on{display:block}
+#pbox video,#pbox iframe{width:100%;aspect-ratio:16/9;background:#000;border:0;border-radius:14px;display:block}
+#pt{font-size:21px;font-weight:700;margin:12px 0}.row{display:flex;gap:10px;flex-wrap:wrap}.row button{background:#272727}
+#msg{padding:20px 14px;color:#aaa}
+</style></head><body>
+<header><input id="q" placeholder="Поиск на YouTube" enterkeyhint="search"><button id="go">Найти</button></header>
+<div class="chips">${['Популярное','Музыка','Мультики','Майнкрафт','Смешное','Фильмы','Спорт','VR 360'].map(c=>`<button data-q="${c}">${c}</button>`).join('')}</div>
+<div id="player"><div id="pbox"></div><div id="pt"></div><div class="row"><button id="back">← К результатам</button><button id="ext">Открыть на YouTube</button></div></div>
+<div id="msg">Загрузка…</div><div id="grid"></div>
+<script>
+const INV=${JSON.stringify(YT_INV)},PIPED=${JSON.stringify(YT_PIPED)};
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dur=s=>{s=+s||0;return s?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):'';};
+const tmo=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('t')),ms))]);
+const j=async u=>{const r=await tmo(fetch(u),8000);if(!r.ok)throw new Error(r.status);return r.json();};
+let inst=null,cur=null;
+function msg(t){$('msg').textContent=t;$('msg').style.display=t?'':'none';}
+async function search(q){q=q||'Популярное';$('q').value=q==='Популярное'?'':q;msg('Ищу…');$('grid').innerHTML='';
+  const order=inst?[inst]:[];INV.forEach(u=>order.push({t:'inv',u}));PIPED.forEach(u=>order.push({t:'piped',u}));
+  for(const s of order){try{let list;
+      if(s.t==='inv'){const d=await j(s.u+(q==='Популярное'?'/api/v1/trending?region=KZ':'/api/v1/search?type=video&q='+encodeURIComponent(q)));
+        list=(Array.isArray(d)?d:[]).filter(x=>x.videoId).map(x=>({id:x.videoId,t:x.title,a:x.author,l:x.lengthSeconds}));}
+      else{const d=await j(s.u+(q==='Популярное'?'/trending?region=KZ':'/search?filter=videos&q='+encodeURIComponent(q)));
+        list=(Array.isArray(d)?d:d.items||[]).filter(x=>x.url).map(x=>({id:x.url.split('v=')[1],t:x.title,a:x.uploaderName,l:x.duration}));}
+      if(list.length){inst=s;show(list);return;}}catch(e){}}
+  msg('Сервер YouTube сейчас не отвечает. Нажми «Найти» ещё раз через минуту.');}
+function show(list){msg('');$('grid').innerHTML=list.slice(0,40).map(v=>'<div class="v" data-id="'+esc(v.id)+'" data-t="'+esc(v.t)+'"><img loading="lazy" src="https://i.ytimg.com/vi/'+esc(v.id)+'/mqdefault.jpg" alt=""><b>'+esc(v.t)+'</b><span>'+esc(v.a)+(v.l?' · '+dur(v.l):'')+'</span></div>').join('');}
+function frame(src){$('pbox').innerHTML='';const f=document.createElement('iframe');f.src=src;f.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';f.allowFullscreen=true;$('pbox').appendChild(f);}
+async function play(id,t){cur=id;$('player').classList.add('on');$('pt').textContent=t||'';scrollTo(0,0);$('pbox').innerHTML='<div style="aspect-ratio:16/9;display:grid;place-items:center;background:#000;border-radius:14px">Загружаю видео…</div>';
+  try{if(inst&&inst.t==='inv'){const d=await j(inst.u+'/api/v1/videos/'+id+'?local=true');const fs=(d.formatStreams||[]).filter(f=>f.url);
+      if(fs.length){let u=fs[fs.length-1].url;if(u.startsWith('/'))u=inst.u+u;const v=document.createElement('video');v.controls=true;v.autoplay=true;v.playsInline=true;v.src=u;
+        v.onerror=()=>frame(inst.u+'/embed/'+id+'?autoplay=1');$('pbox').innerHTML='';$('pbox').appendChild(v);v.play().catch(()=>{});return;}}
+    if(inst&&inst.t==='piped'){const d=await j(inst.u+'/streams/'+id);const vs=(d.videoStreams||[]).filter(s=>!s.videoOnly&&s.url);
+      if(vs.length){const v=document.createElement('video');v.controls=true;v.autoplay=true;v.playsInline=true;v.src=vs[vs.length-1].url;v.onerror=()=>frame('https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&playsinline=1');$('pbox').innerHTML='';$('pbox').appendChild(v);v.play().catch(()=>{});return;}}}catch(e){}
+  frame(inst&&inst.t==='inv'?inst.u+'/embed/'+id+'?autoplay=1':'https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&playsinline=1');}
+$('go').onclick=()=>search($('q').value.trim());$('q').onkeydown=e=>{if(e.key==='Enter')search($('q').value.trim());};
+document.querySelector('.chips').onclick=e=>{const b=e.target.closest('button');if(b)search(b.dataset.q);};
+$('grid').onclick=e=>{const v=e.target.closest('.v');if(v)play(v.dataset.id,v.dataset.t);};
+$('back').onclick=()=>{$('player').classList.remove('on');$('pbox').innerHTML='';};
+$('ext').onclick=()=>{try{parent.nhOpenExternal('https://www.youtube.com/watch?v='+cur);}catch(e){}};
+search(${JSON.stringify(q||'Популярное')});
+<\/script></body></html>`;}
+function openYT(q,kind='youtube',title='YouTube'){
+  if(stereoOn){webWasStereo=true;setStereo(false);toast('Окна видно без режима очков');}
+  const W=wins[kind]||makeWin(kind);W.same=true;W.html=ytAppHTML(q,title);loadWin(W,'yt:'+(q||'')+':'+Date.now(),title,true);
+  W.url='https://www.youtube.com/'+(q?'results?search_query='+encodeURIComponent(q):'');W.obj.visible=true;W.open=true;placeWin(W);return W;}
+window.nhOpenExternal=u=>openExternal(u);
+/* руки внутри своих окон (YouTube, Зололет из репозитория): палец нажимает по странице в окне */
+const _wl=new V3();
+function winHit(r){let best=null;for(const W of Object.values(wins)){if(!W.open||W.max||!W.same)continue;
+    const n=new V3(0,0,1).applyQuaternion(W.obj.getWorldQuaternion(_q)),p0=W.obj.getWorldPosition(new V3());
+    const den=n.dot(r.direction);if(Math.abs(den)<1e-4)continue;const t=n.dot(p0.clone().sub(r.origin))/den;if(t<=0)continue;
+    const pt=r.origin.clone().addScaledVector(r.direction,t);_wl.copy(pt);W.obj.worldToLocal(_wl);
+    const w=W.el.offsetWidth||1280,h=W.el.offsetHeight||840,x=_wl.x+w/2,y=h/2-_wl.y;
+    if(x<0||y<0||x>w||y>h)continue;if(!best||t<best.dist)best={W,x,y,dist:t,point:pt};}
+  return best;}
+function winClick(hit){const bar=72;if(hit.y<bar)return;
+  let doc;try{doc=hit.W.iframe.contentDocument;}catch(e){return;}if(!doc)return;
+  const el=doc.elementFromPoint(hit.x,hit.y-bar);if(el){el.focus?.();el.click?.();beep(660,.06);}}
+
 /* Зололет: если в репозитории есть копия игры, она грузится так, что ею можно управлять рукой */
 async function openZolo(){S.win=false;const W=wins.zololet||makeWin('zololet');W.same=false;W.html=null;
   try{const r=await fetch('https://raw.githubusercontent.com/Mindora-file/Test/main/zololet/index.html?t='+Date.now(),{cache:'no-store'});
@@ -461,7 +532,7 @@ function drawHud(g,p){if(!S.app)return;rr(g,0,0,900,130,40);g.fillStyle='#16181e
     else{T(g,'Очки: '+bal.score,36,65,40,'#fff',800);T(g,'0:'+String(Math.ceil(bal.time)).padStart(2,'0'),330,65,40,bal.time<10?'#ff8fa3':'#fff',800);}
     b('again','Заново',560,150,startBalloons,true);b('exit','Выход',730,140,exit);}
   if(S.app==='cinema'){const web=wins.cinema?.open;
-    b('find','Найти фильм',40,210,()=>{cineScreen.visible=false;openWeb('cinema','https://yandex.kz/video/search?text='+encodeURIComponent('фильм'),'Яндекс Видео');},true);
+    b('find','Найти фильм',40,210,()=>{cineScreen.visible=false;openYT('фильм полностью','cinema','Кинозал · YouTube');},true);
     b('file',web?'Свой файл':(cinPlay?'Пауза':'Играть'),262,160,()=>{if(web){closeWin('cinema');$('file').click();}else if(video)togglePlay();else $('file').click();});
     b('bg','Фон',434,120,nextCineBg);b('max','Экран ⤢',566,150,()=>{if(wins.cinema?.open)toggleMax(wins.cinema);else toast('Сначала нажми «Найти фильм»');});b('exit','Выход',728,130,exit);}
   if(S.app==='paint'){PCOL.forEach((c,i)=>{const x=36+i*58,hv=p.b('c'+i,x-4,37,56,56,()=>pcol=i);g.fillStyle=c;g.beginPath();g.arc(x+24,65,pcol===i?23:18,0,7);g.fill();
@@ -485,8 +556,8 @@ function redrawAll(){win.draw();dock.draw();hud.draw();}
 function install(id){installing[id]=0;}
 function openApp(id){if(S.app)closeApp();
   if(PANEL_APPS.includes(id)){S.view='app:'+id;S.win=true;
-    if(id==='youtube'&&!wins.youtube?.open)openWeb('youtube',ytURL(''),'Яндекс Видео');
-    if(id==='browser'&&!wins.browser?.open)openWeb('browser','https://ya.ru','Браузер · Яндекс');return;}
+    if(id==='youtube'&&!wins.youtube?.open)openYT('');
+    if(id==='browser'&&!wins.browser?.open)openWeb('browser','https://ru.m.wikipedia.org','Браузер');return;}
   S.app=id;S.win=false;
   if(id==='balloons')startBalloons();
   if(id==='cinema'){cineScreen.visible=true;dimT=.22;cinPlay=true;if(video)video.play().catch(()=>{});envBeforeCine=S.env;setCineBg(cineBg);}
@@ -560,7 +631,7 @@ let mouseIn=false,down=null,mouseStroke={last:null,on:false};
 function targets(){const t=panels.filter(p=>p.mesh.visible).map(p=>p.mesh);if(S.app==='balloons')balloons.forEach(b=>b.visible&&t.push(b));return t;}
 function hitInfo(h){if(!h)return null;const p=h.object.userData.panel;if(p)return {p,b:h.uv?p.at(h.uv):null,h};if(h.object.userData.balloon)return {bal:h.object,h};return null;}
 function castMouse(){ray.setFromCamera(mouse,camera);return hitInfo(ray.intersectObjects(targets(),false)[0]);}
-function activate(info){if(!info)return false;if(info.bal){pop(info.bal);return true;}
+function activate(info){if(!info)return false;if(info.win){winClick(info.win);return true;}if(info.bal){pop(info.bal);return true;}
   if(info.b){beep(660,.06);info.b.fn();redrawAll();return true;}return true;}
 function setMouse(e){mouse.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);mouseIn=true;}
 const touches=new Map();let twoTimer=null;
@@ -702,7 +773,8 @@ function handsUpdate(hov,dt){if(!handsOn||(!hw&&!hl))return false;pumpHands();
       H.lm=raw.map((p,j)=>({x:H.f[j][0].f(p.x,fdt),y:H.f[j][1].f(p.y,fdt),z:H.f[j][2].f(p.z,fdt)}));}
     const lm=H.lm;
     const [px,py]=ndc(lm[8]);ray.setFromCamera(_v2.set(px,py),camera);
-    const h=ray.intersectObjects(targets(),false)[0],info=hitInfo(h);
+    let h=ray.intersectObjects(targets(),false)[0],info=hitInfo(h);
+    const wh=winHit(ray.ray);if(wh&&(!h||wh.dist<h.distance)){info={win:wh};h={distance:wh.dist,point:wh.point};}
     H.depth+=((h?clamp(h.distance-.01,.25,1.4):.5)-H.depth)*Math.min(1,dt*10);
     lm.forEach((p,j)=>{const [x,y]=ndc(p);_v.set(x,y,.5).unproject(camera).sub(_o).normalize();
       H.g.children[j].position.copy(_o).addScaledVector(_v,Math.max(.15,H.depth+(p.z-lm[8].z)*1.2*H.depth));});
@@ -725,7 +797,7 @@ function handsUpdate(hov,dt){if(!handsOn||(!hw&&!hl))return false;pumpHands();
     if(H.pinch&&!info&&S.app==='paint')stroke(H,ray.ray.at(H.depth,new V3()));});
   if(handViz[0].pinch&&handViz[1].pinch&&handViz[0].g.visible&&handViz[1].g.visible){twoT+=dt;if(twoT>.6&&!twoDone){twoDone=true;toggleMenu();}}else{twoT=0;twoDone=false;}
   return any;}
-function keyOf(info){return info?.b?info.p.mesh.id+':'+info.b.id:info?.bal?'bal'+info.bal.id:null;}
+function keyOf(info){return info?.win?'w'+info.win.W.kind+Math.round(info.win.x/70)+'_'+Math.round(info.win.y/70):info?.b?info.p.mesh.id+':'+info.b.id:info?.bal?'bal'+info.bal.id:null;}
 function toggleMenu(){menuOn=!menuOn;if(menuOn&&!S.app)S.win=true;beep(menuOn?880:440,.1);toast(menuOn?'Меню открыто':'Меню скрыто — зажми пальцы, чтобы открыть');redrawAll();}
 function gyroCam(){const D=THREE.MathUtils.degToRad,o=D(window.screen.orientation?.angle??window.orientation??0);
   _e.set(D(ori.beta),D(ori.alpha),-D(ori.gamma),'YXZ');camera.quaternion.setFromEuler(_e).multiply(_q1).multiply(_q0.setFromAxisAngle(Z,-o));
