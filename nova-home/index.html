@@ -37,11 +37,15 @@ canvas{display:block;touch-action:none;cursor:grab}
 #pt{position:fixed;inset:0;z-index:0;display:flex;background:#000}#pt[hidden]{display:none}
 #pt video{flex:1 1 0;min-width:0;width:100%;height:100%;object-fit:cover}#pt video.m{transform:scaleX(-1)}
 canvas{position:relative;z-index:1}#ui,#exit{z-index:2}
-#web{position:fixed;inset:0;z-index:5;background:#0d1020;display:flex;flex-direction:column}#web[hidden]{display:none}
-.wbar{display:flex;align-items:center;gap:10px;padding:8px max(10px,env(safe-area-inset-left));background:#16181e}
-.wbar button{font:700 15px Inter,system-ui,sans-serif;color:#fff;background:rgba(255,255,255,.14);border:0;border-radius:999px;height:44px;padding:0 16px;white-space:nowrap}
-#wext{background:#4d8dff}#wtitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#aab0bd;font:600 14px Inter,system-ui,sans-serif}
-#wf{flex:1;border:0;width:100%;background:#fff}
+.w3h{pointer-events:none}
+.w3{display:flex;flex-direction:column;background:#16181e;border-radius:30px;overflow:hidden;pointer-events:auto;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.w3bar{height:72px;flex:none;display:flex;align-items:center;gap:12px;padding:0 18px 0 28px;cursor:grab;touch-action:none;background:#16181e}
+.w3t{flex:1;min-width:0;font:800 28px Inter,system-ui,sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w3bar button{flex:none;width:60px;height:52px;border:0;border-radius:16px;background:rgba(255,255,255,.12);color:#fff;font:600 26px Inter,system-ui,sans-serif;cursor:pointer}
+.w3bar button[data-a=x]{background:rgba(255,107,107,.8)}
+.w3 iframe{flex:1;width:100%;border:0;background:#fff}
+.w3.max{position:fixed;inset:0;width:100vw!important;height:100vh!important;border-radius:0;z-index:6;transform:none!important}
+.w3.max .w3bar{height:52px;padding-left:16px}.w3.max .w3t{font-size:18px}.w3.max .w3bar button{width:46px;height:40px;font-size:20px}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#0d1020;font-weight:600;color:#aab0bd;transition:opacity .6s}
 #load.gone{opacity:0;pointer-events:none}
 @media(max-width:700px){.hint{display:none}}
@@ -59,12 +63,13 @@ canvas{position:relative;z-index:1}#ui,#exit{z-index:2}
 </div>
 <button id="exit" hidden>✕ Выйти из режима очков</button>
 <div id="pt" hidden><video id="pt1" muted playsinline autoplay></video><video id="pt2" muted playsinline autoplay></video></div>
-<div id="web" hidden><div class="wbar"><button id="wback">← Nova Home</button><span id="wtitle"></span><button id="wext">Открыть в браузере</button></div><iframe id="wf" title="Сайт" allow="autoplay; fullscreen; camera; microphone; gyroscope; accelerometer; xr-spatial-tracking" allowfullscreen></iframe></div>
 <input type="file" id="file" accept="video/*" hidden>
 <input type="file" id="photo" accept="image/*" hidden>
 
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {CSS3DRenderer,CSS3DObject} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/renderers/CSS3DRenderer.js';
 {
 const $=id=>document.getElementById(id);
 const V3=THREE.Vector3;
@@ -115,7 +120,7 @@ const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.05,300);
 camera.rotation.order='YXZ';
 const rig=new THREE.Group();scene.add(rig);rig.add(camera);camera.position.set(0,1.6,0);
 let yaw=0,pitch=-.1;
-function fitCam(){const a=innerWidth/innerHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,stereoOn?2:1.75));if(stereoOn){camera.aspect=a/2;camera.fov=85;}else{camera.aspect=a;camera.fov=a<1?Math.min(100,70/a*.6):70;}camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}
+function fitCam(){const a=innerWidth/innerHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,stereoOn?2:1.75));if(stereoOn){camera.aspect=a/2;camera.fov=85;}else{camera.aspect=a;camera.fov=a<1?Math.min(100,70/a*.6):70;}camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);try{cssR.setSize(innerWidth,innerHeight);}catch(e){}}
 fitCam();addEventListener('resize',fitCam);
 
 const hemi=new THREE.HemisphereLight(0xffffff,0x445066,1.1);scene.add(hemi);
@@ -284,9 +289,9 @@ function vSet(g,p){const rows=[['t','h24','24-часовой формат вре
   T(g,'Nova Home 2.0 · VR-лаунчер, сделанный с Claude',40,790,20,'#7d8494',500);}
 function vZolo(g,p){const a=APPS.zololet;rr(g,40,130,1240,400,30);g.fillStyle=grad(g,40,130,1240,400,a.c1,a.c2);g.fill();glyph(g,a.gl,1000,330,300);
   T(g,a.name,90,248,72,'#fff',800);T(g,a.sub,90,318,30,'rgba(255,255,255,.92)',500);
-  const hv=p.b('launch',90,398,270,72,()=>openURL('https://zololet.netlify.app','Зололет'));g.fillStyle=hv?'#fff':'rgba(255,255,255,.9)';rr(g,90,398,270,72,36);g.fill();T(g,'Запустить',225,434,28,a.c2,800,'center');
-  T(g,'Игра откроется прямо в лаунчере: zololet.netlify.app',40,600,24,'#c4c9d4',500);
-  T(g,'Вернуться в лаунчер — кнопка «← Nova Home» сверху.',40,644,24,'#aab0bd',500);}
+  const hv=p.b('launch',90,398,270,72,openZolo);g.fillStyle=hv?'#fff':'rgba(255,255,255,.9)';rr(g,90,398,270,72,36);g.fill();T(g,'Запустить',225,434,28,a.c2,800,'center');
+  T(g,'Игра откроется в окне перед тобой. Окно можно развернуть кнопкой ⤢.',40,600,24,'#c4c9d4',500);
+  T(g,'Рукой: ладонь влево/вправо/вверх/вниз — управление, сжать пальцы — действие.',40,644,24,'#aab0bd',500);}
 
 /* ---------- клавиатура, браузер, YouTube ---------- */
 const KB={ru:['1234567890','йцукенгшщзх','фывапролджэ','ячсмитьбю'],en:['1234567890','qwertyuiop','asdfghjkl','zxcvbnm']};
@@ -302,26 +307,80 @@ function keyboard(g,p,f,y0,go){const rows=KB[kbLang],kw=100,kh=70,gap=10;
   [['lang',kbLang==='ru'?'EN':'RU',120,()=>kbLang=kbLang==='ru'?'en':'ru'],['dot','.',80,()=>typed[f]+='.'],['sl','/',80,()=>typed[f]+='/'],
    ['sp','пробел',420,()=>typed[f]+=' '],['bs','⌫ стереть',190,()=>typed[f]=typed[f].slice(0,-1)],['go','Найти',250,go]].forEach(([id,l,w,fn])=>{btn(g,p,'kb'+id,l,x,y,w,kh,fn,id==='go',24);x+=w+10;});}
 function goBrowser(){const s=typed.browser.trim();if(!s)return;
-  const isUrl=!s.includes(' ')&&/\.[a-zа-я]{2,}/i.test(s);openURL(isUrl?(/^https?:\/\//.test(s)?s:'https://'+s):'https://ya.ru/search/?text='+encodeURIComponent(s),isUrl?s:'Яндекс');}
-function goYT(q){const s=(q??typed.youtube).trim();openURL(s?'https://yandex.ru/video/search?text='+encodeURIComponent(s+' youtube'):'https://yandex.ru/video/','Яндекс Видео');}
+  const isUrl=!s.includes(' ')&&/\.[a-zа-я]{2,}/i.test(s);openWeb('browser',isUrl?(/^https?:\/\//.test(s)?s:'https://'+s):'https://ya.ru/search/?text='+encodeURIComponent(s),isUrl?s:'Яндекс');}
+const ytURL=s=>s?'https://yandex.ru/video/search?text='+encodeURIComponent(s+' youtube'):'https://yandex.ru/video/search?text=youtube';
+function goYT(q){const s=(q??typed.youtube).trim();openWeb('youtube',ytURL(s),'YouTube · Яндекс Видео');}
 function vBrowser(g,p){field(g,'browser',40,124,1240,'Адрес сайта или что найти','web');
-  chips(g,p,[['Яндекс','https://ya.ru'],['Видео','https://yandex.ru/video/'],['Википедия','https://ru.wikipedia.org'],['Погода','https://yandex.ru/pogoda'],['Карты','https://yandex.ru/maps'],['Зололет','https://zololet.netlify.app']],206,u=>openURL(u,u.replace(/^https:\/\/(www\.)?/,'')));
+  chips(g,p,[['Яндекс','https://ya.ru'],['Видео','https://yandex.ru/video/'],['Википедия','https://ru.wikipedia.org'],['Погода','https://yandex.ru/pogoda'],['Карты','https://yandex.ru/maps'],['Зололет','https://zololet.netlify.app']],206,u=>openWeb('browser',u,u.replace(/^https:\/\/(www\.)?/,'')));
   keyboard(g,p,'browser',286,goBrowser);
-  T(g,'Поиск через Яндекс. Сайты открываются в окне лаунчера, сверху есть «Открыть в браузере».',40,800,20,'#7d8494',500);}
+  T(g,'Сайт открывается в окне слева. Окно двигается за верхнюю полоску, ⤢ — на весь экран.',40,800,20,'#7d8494',500);}
 function vYT(g,p){field(g,'youtube',40,124,1240,'Поиск видео YouTube через Яндекс','yt');
   chips(g,p,[['Все видео',''],['Музыка','музыка'],['Мультики','мультики'],['Игры','игры'],['Майнкрафт','майнкрафт'],['Смешное','смешные видео'],['Спорт','спорт'],['VR 360°','360 VR видео']],206,goYT);
   chips(g,p,[['Mindora Fantasy','Mindora Fantasy'],['Wait, They Sued?','Wait, They Sued?']],266,goYT);
   keyboard(g,p,'youtube',336,()=>goYT());}
 /* Сайты: свои открываются прямо в окне лаунчера, а YouTube и Google (они запрещают встраивание) — во внешнем браузере или приложении */
-const EXT=/(^|\.)(youtube\.com|youtu\.be|google\.[a-z.]+)$/i;let webWasStereo=false,webURL='';
+const EXT=/(^|\.)(youtube\.com|youtu\.be|google\.[a-z.]+)$/i;let webWasStereo=false;
 function openExternal(u){let w=null;try{w=window.open(u,'_blank');}catch(e){}if(!w){try{location.assign(u);}catch(e){location.href=u;}}}
-function openURL(u,label){let host='';try{host=new URL(u).hostname;}catch(e){}
-  const s=renderer.xr.getSession();toast('Открываю '+(label||'сайт')+'…');
-  setTimeout(()=>{if(s)s.end();if(EXT.test(host))openExternal(u);else openInside(u,label||host);},350);}
-function openInside(u,label){webURL=u;webWasStereo=stereoOn;if(stereoOn)setStereo(false);
-  $('wtitle').textContent=label||'';$('wf').src=u;$('web').hidden=false;}
-$('wback').addEventListener('click',()=>{$('web').hidden=true;$('wf').src='about:blank';if(webWasStereo)setStereo(true);});
-$('wext').addEventListener('click',()=>openExternal(webURL));
+/* ---------- окна сайтов в 3D-мире (как на Quest): сбоку от меню, можно двигать и разворачивать на весь экран ---------- */
+const cssR=new CSS3DRenderer();cssR.setSize(innerWidth,innerHeight);
+Object.assign(cssR.domElement.style,{position:'fixed',inset:'0',zIndex:'3',pointerEvents:'none'});document.body.appendChild(cssR.domElement);
+const cssScene=new THREE.Scene();const wins={};
+const SLOTS={youtube:{a:1.0,w:1.9},browser:{a:-1.0,w:1.9},zololet:{a:0,w:2.2,d:2,y:1.78},cinema:{cine:true}};
+function makeWin(kind){const holder=document.createElement('div');holder.className='w3h';
+  const el=document.createElement('div');el.className='w3';
+  el.innerHTML='<div class="w3bar"><span class="w3t"></span><button data-a="rl" title="Обновить">↻</button><button data-a="ext" title="Открыть в браузере">↗</button><button data-a="max" title="На весь экран">⤢</button><button data-a="x" title="Закрыть">✕</button></div><iframe allow="autoplay; fullscreen; encrypted-media; picture-in-picture; gyroscope; accelerometer" allowfullscreen></iframe>';
+  holder.appendChild(el);const obj=new CSS3DObject(holder);obj.visible=false;cssScene.add(obj);
+  const W={kind,holder,el,obj,iframe:el.querySelector('iframe'),max:false,url:'',ang:SLOTS[kind]?.a??.8,open:false,same:false};
+  const bar=el.querySelector('.w3bar');
+  bar.addEventListener('click',e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;unlockAudio();beep(660,.06);
+    if(a==='x')closeWin(kind);else if(a==='max')toggleMax(W);else if(a==='ext')openExternal(W.url);else if(a==='rl'){if(W.same)loadWin(W,W.url,W.title,true);else W.iframe.src=W.url;}});
+  let drag=null;bar.addEventListener('pointerdown',e=>{if(e.target.closest('button')||W.max||SLOTS[kind]?.cine)return;drag={x:e.clientX,a:W.ang};try{bar.setPointerCapture(e.pointerId);}catch(_){}});
+  bar.addEventListener('pointermove',e=>{if(!drag)return;W.ang=clamp(drag.a+(e.clientX-drag.x)*.004,-2.4,2.4);placeWin(W);});
+  bar.addEventListener('pointerup',()=>drag=null);bar.addEventListener('pointercancel',()=>drag=null);
+  wins[kind]=W;return W;}
+function placeWin(W){const s=SLOTS[W.kind]||{a:.8,w:1.9};
+  if(s.cine){W.el.style.width='1280px';W.el.style.height='784px';W.obj.position.set(0,2.75,-6.4);W.obj.rotation.set(0,0,0);W.obj.scale.setScalar(7.2/1280);return;}
+  const d=s.d||2.15,a=W.ang;W.el.style.width='1280px';W.el.style.height='840px';
+  W.obj.position.set(Math.sin(a)*d,s.y||1.62,-Math.cos(a)*d);W.obj.rotation.set(0,-a,0);W.obj.scale.setScalar(s.w/1280);}
+function loadWin(W,url,title,force){W.url=url;W.title=title;W.el.querySelector('.w3t').textContent=title;
+  if(W.same&&W.html){if(force||W.iframe.dataset.u!==url){W.iframe.removeAttribute('src');W.iframe.srcdoc=W.html;W.iframe.dataset.u=url;}}
+  else if(force||W.iframe.dataset.u!==url){W.iframe.removeAttribute('srcdoc');W.iframe.src=url;W.iframe.dataset.u=url;}}
+function openWeb(kind,url,title){let host='';try{host=new URL(url).hostname;}catch(e){}
+  if(EXT.test(host)){toast('Открываю '+title+' во внешнем браузере…');setTimeout(()=>openExternal(url),300);return null;}
+  if(renderer.xr.isPresenting){renderer.xr.getSession()?.end();}
+  if(stereoOn){webWasStereo=true;setStereo(false);toast('Окна сайтов видно без режима очков');}
+  const W=wins[kind]||makeWin(kind);loadWin(W,url,title);W.obj.visible=true;W.open=true;placeWin(W);return W;}
+function closeWin(kind){const W=wins[kind];if(!W)return;if(W.max)toggleMax(W);W.obj.visible=false;W.open=false;
+  W.iframe.removeAttribute('srcdoc');W.iframe.src='about:blank';W.iframe.dataset.u='';W.same=false;W.html=null;padKeys(new Set());
+  if(kind==='cinema'&&S.app==='cinema')cineScreen.visible=true;
+  if(kind==='zololet'&&!S.app){S.win=true;}
+  if(!Object.values(wins).some(w=>w.open)&&webWasStereo){webWasStereo=false;setStereo(true);}}
+function toggleMax(W){W.max=!W.max;
+  if(W.max){document.body.appendChild(W.el);W.el.classList.add('max');try{W.el.requestFullscreen?.().catch(()=>{});}catch(e){}}
+  else{try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}catch(e){}W.el.classList.remove('max');W.holder.appendChild(W.el);placeWin(W);}}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)Object.values(wins).forEach(W=>{if(W.max)toggleMax(W);});});
+function openURL(u,label){openWeb('browser',u,label||'Браузер');}
+/* Зололет: если в репозитории есть копия игры, она грузится так, что ею можно управлять рукой */
+async function openZolo(){S.win=false;const W=wins.zololet||makeWin('zololet');W.same=false;W.html=null;
+  try{const r=await fetch('https://raw.githubusercontent.com/Mindora-file/Test/main/zololet/index.html?t='+Date.now(),{cache:'no-store'});
+    if(r.ok){W.html=await r.text();W.same=true;}}catch(e){}
+  openWeb('zololet','https://zololet.netlify.app','Зололет');
+  toast(W.same?'Управляй рукой: двигай ладонь, сожми пальцы — действие':'Зололет открыт. Управление рукой включится, когда игра будет в репозитории');}
+/* виртуальный геймпад из руки: ладонь влево/вправо/вверх/вниз = стрелки и WASD, щипок = пробел */
+const PADK={L:[['ArrowLeft',37],['a',65]],R:[['ArrowRight',39],['d',68]],U:[['ArrowUp',38],['w',87]],D:[['ArrowDown',40],['s',83]],F:[[' ',32]]};
+let padHeld=new Set();
+function padSend(type,k){const W=wins.zololet;let win,doc;try{win=W.iframe.contentWindow;doc=W.iframe.contentDocument;}catch(e){return;}if(!win||!doc)return;
+  for(const [key,kc] of PADK[k]){const code=key===' '?'Space':key.length>1?key:'Key'+key.toUpperCase();
+    const ev=new win.KeyboardEvent(type,{key,code,bubbles:true,cancelable:true});
+    try{Object.defineProperty(ev,'keyCode',{get:()=>kc});Object.defineProperty(ev,'which',{get:()=>kc});}catch(e){}
+    (doc.activeElement||doc.body||doc).dispatchEvent(ev);}}
+function padKeys(want){for(const k of padHeld)if(!want.has(k))padSend('keyup',k);for(const k of want)if(!padHeld.has(k))padSend('keydown',k);padHeld=want;}
+function padUpdate(){const W=wins.zololet;if(!W||!W.open||!W.same||!handsOn){if(padHeld.size)padKeys(new Set());return;}
+  const H=handViz.find(h=>h.g.visible&&h.lm);const want=new Set();
+  if(H){const u=camMirror?1-H.lm[9].x:H.lm[9].x,dx=u-.5,dy=H.lm[9].y-.5;
+    if(dx<-.12)want.add('L');if(dx>.12)want.add('R');if(dy<-.12)want.add('U');if(dy>.12)want.add('D');if(H.pinch)want.add('F');}
+  padKeys(want);}
+
 
 /* ---------- игры на панели ---------- */
 const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
@@ -386,7 +445,7 @@ function drawDock(g,p){const W=1280,H=120;rr(g,0,0,W,H,60);g.fillStyle='#16181e'
   if(bat){const x=W-160,y=49;g.strokeStyle='#fff';g.lineWidth=3;rr(g,x,y,40,22,5);g.stroke();g.fillStyle='#fff';g.fillRect(x+41,y+7,4,8);
     g.fillStyle=bat.level<.2?'#ff6b6b':'#3ee08f';g.fillRect(x+4,y+4,32*bat.level,14);T(g,Math.round(bat.level*100)+'%',x+56,y+11,22,'#fff',600);}
   if(xrMode==='immersive-ar')T(g,'MR',W-200,100,16,'#3ee08f',700,'center');}
-function dockClick(v){if(S.app)closeApp();if(v){S.view=v;S.win=true;}else S.win=false;}
+function dockClick(v){if(S.app)closeApp();if(v&&v.startsWith('app:')){openApp(v.slice(4));return;}if(v){S.view=v;S.win=true;}else S.win=false;}
 
 /* ---------- уведомление и панель 3D-приложения ---------- */
 let toastT=0,toastMsg='';
@@ -401,7 +460,10 @@ function drawHud(g,p){if(!S.app)return;rr(g,0,0,900,130,40);g.fillStyle='#16181e
   if(S.app==='balloons'){if(bal.over){T(g,'Время вышло!',36,44,24,'#ffb3c9',700);T(g,'Счёт: '+bal.score,36,88,36,'#fff',800);}
     else{T(g,'Очки: '+bal.score,36,65,40,'#fff',800);T(g,'0:'+String(Math.ceil(bal.time)).padStart(2,'0'),330,65,40,bal.time<10?'#ff8fa3':'#fff',800);}
     b('again','Заново',560,150,startBalloons,true);b('exit','Выход',730,140,exit);}
-  if(S.app==='cinema'){T(g,'Кинозал',36,65,34,'#fff',800);b('open','Открыть видео',290,250,()=>$('file').click(),true);b('pp',cinPlay?'Пауза':'Играть',560,150,togglePlay);b('exit','Выход',730,140,exit);}
+  if(S.app==='cinema'){const web=wins.cinema?.open;
+    b('find','Найти фильм',40,210,()=>{cineScreen.visible=false;openWeb('cinema','https://yandex.ru/video/search?text='+encodeURIComponent('фильм'),'Кинозал · Яндекс Видео');},true);
+    b('file',web?'Свой файл':(cinPlay?'Пауза':'Играть'),262,160,()=>{if(web){closeWin('cinema');$('file').click();}else if(video)togglePlay();else $('file').click();});
+    b('bg','Фон',434,120,nextCineBg);b('max','Экран ⤢',566,150,()=>{if(wins.cinema?.open)toggleMax(wins.cinema);else toast('Сначала нажми «Найти фильм»');});b('exit','Выход',728,130,exit);}
   if(S.app==='paint'){PCOL.forEach((c,i)=>{const x=36+i*58,hv=p.b('c'+i,x-4,37,56,56,()=>pcol=i);g.fillStyle=c;g.beginPath();g.arc(x+24,65,pcol===i?23:18,0,7);g.fill();
       if(pcol===i||hv){g.strokeStyle='#fff';g.lineWidth=4;g.beginPath();g.arc(x+24,65,28,0,7);g.stroke();}});
     b('sm','−',450,56,()=>psize=Math.max(.004,psize-.004));b('lg','+',512,56,()=>psize=Math.min(.04,psize+.004));
@@ -422,14 +484,30 @@ function redrawAll(){win.draw();dock.draw();hud.draw();}
 /* ---------- установка и запуск ---------- */
 function install(id){installing[id]=0;}
 function openApp(id){if(S.app)closeApp();
-  if(PANEL_APPS.includes(id)){S.view='app:'+id;S.win=true;return;}
+  if(PANEL_APPS.includes(id)){S.view='app:'+id;S.win=true;
+    if(id==='youtube'&&!wins.youtube?.open)openWeb('youtube',ytURL(''),'YouTube · Яндекс Видео');
+    if(id==='browser'&&!wins.browser?.open)openWeb('browser','https://ya.ru','Браузер · Яндекс');return;}
   S.app=id;S.win=false;
   if(id==='balloons')startBalloons();
-  if(id==='cinema'){cineScreen.visible=true;dimT=.22;cinPlay=true;if(video)video.play().catch(()=>{});}
+  if(id==='cinema'){cineScreen.visible=true;dimT=.22;cinPlay=true;if(video)video.play().catch(()=>{});envBeforeCine=S.env;setCineBg(cineBg);}
   if(id==='paint')toast('Сожми пальцы, курок или мышь — и рисуй');}
 function closeApp(){if(S.app==='balloons')balloons.forEach(b=>b.visible=false);
-  if(S.app==='cinema'){cineScreen.visible=false;dimT=1;if(video)video.pause();}
+  if(S.app==='cinema'){cineScreen.visible=false;dimT=1;if(video)video.pause();closeWin('cinema');hall.visible=false;if(envBeforeCine){S.env=envBeforeCine;envBeforeCine=null;}applyEnv();}
   S.app=null;}
+/* фон кинотеатра: зал с креслами или любая среда */
+const hall=new THREE.Group();hall.visible=false;scene.add(hall);
+{const room=new THREE.Mesh(new THREE.BoxGeometry(26,11,32),new THREE.MeshStandardMaterial({color:0x3a1218,roughness:.95,side:THREE.BackSide}));room.position.set(0,5.4,-7);hall.add(room);
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(26,32),new THREE.MeshStandardMaterial({color:0x1a0d10,roughness:1}));fl.rotation.x=-Math.PI/2;fl.position.set(0,.01,-7);hall.add(fl);
+  const seats=new THREE.InstancedMesh(new THREE.BoxGeometry(.56,.62,.5),new THREE.MeshStandardMaterial({color:0x9a1626,roughness:.7}),96);let n=0;const m=new THREE.Matrix4();
+  for(let r=0;r<4;r++)for(let c=0;c<14;c++){const x=(c-6.5)*.72;m.makeTranslation(x,.31,-1.4-r*1.05);seats.setMatrixAt(n++,m);}
+  for(let c=0;c<14;c++){const x=(c-6.5)*.72;if(Math.abs(x)<.6)continue;m.makeTranslation(x,.31,.9);seats.setMatrixAt(n++,m);}
+  seats.count=n;hall.add(seats);
+  const lm=new THREE.MeshBasicMaterial({color:0xffd9a0});for(let i=0;i<10;i++){const l=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),lm);l.position.set(i%2?12.8:-12.8,3.2,-20+Math.floor(i/2)*6);hall.add(l);}}
+const CINE_BGS=['hall','space','sunset','ocean','winter','valley','real'];let cineBg='hall',envBeforeCine=null;
+function setCineBg(b){if(b==='real'&&!camOn)b='hall';cineBg=b;
+  if(b==='hall'){hall.visible=true;applyEnv();world.visible=false;scene.fog=null;}
+  else{hall.visible=false;S.env=b;applyEnv();}}
+function nextCineBg(){let i=CINE_BGS.indexOf(cineBg);do{i=(i+1)%CINE_BGS.length;}while(CINE_BGS[i]==='real'&&!camOn);setCineBg(CINE_BGS[i]);toast('Фон кинотеатра: '+(cineBg==='hall'?'Зал':ENVS[cineBg].name));}
 
 /* Шарики */
 const balloons=[],balGeo=new THREE.SphereGeometry(.16,20,14),strGeo=new THREE.CylinderGeometry(.003,.003,.5,4),strMat=new THREE.MeshBasicMaterial({color:0xdddddd});
@@ -727,7 +805,9 @@ function loop(){const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,xr=r
     else if(mouseIn&&!(down&&down.moved)){const info=castMouse();if(info?.b){hov.set(info.p,info.b.id);mouseBtn=true;}else if(info?.bal)mouseBtn=true;}}
   panels.forEach(p=>{const id=hov.get(p)||null;if(p.hover!==id){p.hover=id;p.draw();if(id)beep(1400,.025,.015);}});
   el.style.cursor=mouseBtn?'pointer':(down&&down.moved?'grabbing':'grab');
-  if(stereoOn&&!xr)renderStereo();else renderer.render(scene,camera);}
+  padUpdate();
+  if(stereoOn&&!xr)renderStereo();else renderer.render(scene,camera);
+  cssR.domElement.style.display=stereoOn||xr?'none':'';if(!stereoOn&&!xr)cssR.render(cssScene,camera);}
 
 applyEnv();applySettings();redrawAll();
 renderer.setAnimationLoop(loop);
