@@ -109,7 +109,7 @@ const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.05,300);
 camera.rotation.order='YXZ';
 const rig=new THREE.Group();scene.add(rig);rig.add(camera);camera.position.set(0,1.6,0);
 let yaw=0,pitch=-.1;
-function fitCam(){const a=innerWidth/innerHeight;renderer.setPixelRatio(stereoOn?1:Math.min(devicePixelRatio,camOn?1.25:1.5));if(stereoOn){camera.aspect=a/2;camera.fov=85;}else{camera.aspect=a;camera.fov=a<1?Math.min(100,70/a*.6):70;}camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}
+function fitCam(){const a=innerWidth/innerHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,stereoOn?2:1.75));if(stereoOn){camera.aspect=a/2;camera.fov=85;}else{camera.aspect=a;camera.fov=a<1?Math.min(100,70/a*.6):70;}camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}
 fitCam();addEventListener('resize',fitCam);
 
 const hemi=new THREE.HemisphereLight(0xffffff,0x445066,1.1);scene.add(hemi);
@@ -210,7 +210,7 @@ function icon(g,n,cx,cy,col){g.save();g.translate(cx,cy);g.strokeStyle=g.fillSty
   g.restore();}
 
 /* ---------- главное окно ---------- */
-function drawWin(g,p){const W=1320,H=840;rr(g,0,0,W,H,36);g.fillStyle='rgba(22,24,30,.94)';g.fill();
+function drawWin(g,p){const W=1320,H=840;rr(g,0,0,W,H,36);g.fillStyle='#16181e';g.fill();
   const titles={library:'Библиотека',store:'Магазин',env:'Фон и среды',settings:'Настройки'};
   const appId=S.view.startsWith('app:')?S.view.slice(4):null;
   if(appId){const hv=p.b('back',24,20,68,68,()=>S.view='library');g.fillStyle=hv?'rgba(255,255,255,.2)':'rgba(255,255,255,.07)';rr(g,24,20,68,68,34);g.fill();
@@ -359,7 +359,7 @@ setInterval(()=>{if(S.view==='app:snake'&&S.win&&!S.app&&snake.run&&snake.alive)
 /* ---------- нижнее меню ---------- */
 let bat=null;
 const DOCK=[['home',null],['grid','library'],['bag','store'],['mount','env'],['gear','settings'],['yt','app:youtube'],['web','app:browser']];
-function drawDock(g,p){const W=1280,H=120;rr(g,0,0,W,H,60);g.fillStyle='rgba(22,24,30,.94)';g.fill();
+function drawDock(g,p){const W=1280,H=120;rr(g,0,0,W,H,60);g.fillStyle='#16181e';g.fill();
   const d=new Date();T(g,d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',hour12:!S.h24}),50,46,32,'#fff',700);
   T(g,d.toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'short'}),50,84,20,'#aab0bd',500);
   DOCK.forEach(([ic,v],i)=>{const x=310+i*96+(i>4?24:0),y=16;
@@ -375,12 +375,12 @@ function dockClick(v){if(S.app)closeApp();if(v){S.view=v;S.win=true;}else S.win=
 
 /* ---------- уведомление и панель 3D-приложения ---------- */
 let toastT=0,toastMsg='';
-function drawToast(g){rr(g,0,0,760,100,50);g.fillStyle='rgba(22,24,30,.95)';g.fill();g.fillStyle='#3ee08f';g.beginPath();g.arc(50,50,18,0,7);g.fill();
+function drawToast(g){rr(g,0,0,760,100,50);g.fillStyle='#16181e';g.fill();g.fillStyle='#3ee08f';g.beginPath();g.arc(50,50,18,0,7);g.fill();
   g.strokeStyle='#0d2a1c';g.lineWidth=4;g.beginPath();g.moveTo(42,50);g.lineTo(48,57);g.lineTo(59,43);g.stroke();T(g,toastMsg,86,51,25,'#fff',600);}
 function toast(m){toastMsg=m;toastT=3.2;toastP.draw();beep(990,.12,.04);}
 const bal={score:0,time:60,over:true};let cinPlay=true,video=null,lastSecShown=-1;
 const PCOL=['#ff4d6d','#ffb02e','#ffe14d','#3ee08f','#2ec5ff','#b06bff','#ffffff'];let pcol=4,psize=.012;
-function drawHud(g,p){if(!S.app)return;rr(g,0,0,900,130,40);g.fillStyle='rgba(22,24,30,.94)';g.fill();
+function drawHud(g,p){if(!S.app)return;rr(g,0,0,900,130,40);g.fillStyle='#16181e';g.fill();
   const b=(id,l,x,w,fn,pri)=>btn(g,p,id,l,x,37,w,56,fn,pri);
   const exit=()=>{closeApp();S.win=true;};
   if(S.app==='balloons'){if(bal.over){T(g,'Время вышло!',36,44,24,'#ffb3c9',700);T(g,'Счёт: '+bal.score,36,88,36,'#fff',800);}
@@ -397,7 +397,10 @@ const win=new Panel(2.2,1.4,1320,840,drawWin);
 const dock=new Panel(2.13,.2,1280,120,drawDock);dock.mesh.position.set(0,.98,-1.45);dock.mesh.rotation.x=-.42;
 const toastP=new Panel(1.27,.167,760,100,drawToast);toastP.mesh.visible=false;
 const hud=new Panel(1.5,.217,900,130,drawHud);hud.mesh.position.set(0,1.28,-1.62);hud.mesh.rotation.x=-.25;hud.mesh.visible=false;
-function layout(){win.mesh.position.set(0,1.55+S.height*.1,-2.1);toastP.mesh.position.set(0,1.55+S.height*.1+.7*S.scale+.14,-2.08);}
+function layout(){const k=stereoOn?.78:1,y=1.55+S.height*.1;
+  const up=stereoOn?.08:0;win.mesh.position.set(0,1.6+(y-1.6)*k+up,-2.1*k);toastP.mesh.position.set(0,1.6+(y+.7*S.scale+.14-1.6)*k+up+(stereoOn?.06:0),-2.08*k);
+  dock.mesh.position.set(0,1.6-.62*k,-1.45*k);hud.mesh.position.set(0,1.6-.32*k,-1.62*k);
+  const sc=1;dock.mesh.scale.setScalar(sc);hud.mesh.scale.setScalar(sc);toastP.mesh.scale.setScalar(sc);win.mesh.userData.k=sc;}
 function applySettings(){parts.visible=S.parts;layout();}
 function redrawAll(){win.draw();dock.draw();hud.draw();}
 
@@ -521,7 +524,7 @@ async function setStereo(on){stereoOn=on;$('ui').classList.toggle('in',on);$('ex
     if(await startCam()){if(!camOn)setCam(true);if(!handsOn)await enableHands();}
     if(!handsOn){retRing.visible=retFill.visible=true;toast('Руки не включились — нажимай взглядом');}}
   else{try{if(document.fullscreenElement)await document.exitFullscreen();}catch(e){}}
-  fitCam();applyEnv();}
+  fitCam();applyEnv();layout();}
 $('phone').addEventListener('click',()=>setStereo(true));
 $('exit').addEventListener('click',()=>setStereo(false));
 async function startCam(){if(camVideo)return true;
@@ -626,7 +629,7 @@ const clock=new THREE.Clock();let wk=1,demoTick=0;const snap={};
 function loop(){const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,xr=renderer.xr.isPresenting;
   if(!xr){if(gyro&&ori)gyroCam();else camera.rotation.set(pitch,yaw,0);}
   rig.updateMatrixWorld(true);
-  const tg=menuOn&&S.win&&!S.app?1:0;dock.mesh.visible=menuOn;wk+=(tg-wk)*Math.min(1,dt*10);win.mesh.visible=wk>.02;win.mesh.scale.setScalar(S.scale*(.94+.06*wk));win.mesh.material.opacity=wk;
+  const tg=menuOn&&S.win&&!S.app?1:0;dock.mesh.visible=menuOn;wk+=(tg-wk)*Math.min(1,dt*10);win.mesh.visible=wk>.02;win.mesh.scale.setScalar((win.mesh.userData.k||1)*S.scale*(.94+.06*wk));win.mesh.material.opacity=wk;
   hud.mesh.visible=menuOn&&!!S.app;
   dimV+=(dimT-dimV)*Math.min(1,dt*3);skyMat.uniforms.dim.value=dimV;hemi.intensity=1.1*baseLight*dimV;sun.intensity=1.3*baseLight*dimV;
   if(parts.visible&&world.visible){const a=partGeo.attributes.position.array;for(let i=1;i<a.length;i+=3){a[i]+=dt*.12;if(a[i]>8)a[i]=0;}partGeo.attributes.position.needsUpdate=true;}
