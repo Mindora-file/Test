@@ -948,11 +948,13 @@ el.addEventListener('pointermove',e=>{const t=touches.get(e.pointerId);if(t&&tou
 el.addEventListener('pointerup',twoEnd);el.addEventListener('pointercancel',twoEnd);
 el.addEventListener('pointerdown',e=>{try{el.setPointerCapture(e.pointerId)}catch(_){}setMouse(e);unlockAudio();topSwipe=!stereoOn&&e.clientY<48?e.clientY:null;
   down={x:e.clientX,y:e.clientY,yaw,pitch,moved:false,paint:false};
-  if(S.app==='paint'&&!castMouse()){down.paint=true;mouseStroke={last:null,on:true};}});
+  if(S.app==='paint'&&!castMouse()){down.paint=true;mouseStroke={last:null,on:true};}
+  if(S.app==='blocks'&&bEasy&&bState==='play'&&!(stereoOn?gazeWin(castGaze()):castMouse())){const d0=down;clearInterval(bHoldT);
+    bHoldT=setTimeout(function rep(){if(down!==d0||d0.moved)return;d0.held=true;if(stereoOn)ray.setFromCamera(_center,camera);else ray.setFromCamera(mouse,camera);bAct(ray.ray,'break');bHoldT=setTimeout(rep,420);},330);}});
 let topSwipe=null;
 el.addEventListener('pointermove',e=>{setMouse(e);if(topSwipe!=null&&e.clientY-topSwipe>70){topSwipe=null;down=null;toggleShade(true);return;}if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.hypot(dx,dy)>6)down.moved=true;
   if(!down.paint&&down.moved){yaw=down.yaw+dx*.004;if(!gyro)pitch=clamp(down.pitch+dy*.004,-1.2,1.2);}});
-el.addEventListener('pointerup',e=>{if(down&&!down.moved&&!down.paint){const inf=stereoOn?gazeWin(castGaze()):castMouse();if(inf)activate(inf);else if(S.app==='blocks'){if(stereoOn)ray.setFromCamera(_center,camera);else ray.setFromCamera(mouse,camera);bAct(ray.ray,e.button===2?'build':null);}}mouseStroke.on=false;down=null;});
+el.addEventListener('pointerup',e=>{if(down&&!down.moved&&!down.paint){const inf=stereoOn?gazeWin(castGaze()):castMouse();if(inf)activate(inf);else if(S.app==='blocks'&&!down.held){if(stereoOn)ray.setFromCamera(_center,camera);else ray.setFromCamera(mouse,camera);bAct(ray.ray,bEasy?'build':e.button===2?'build':null);}}clearTimeout(bHoldT);mouseStroke.on=false;down=null;});
 el.addEventListener('pointercancel',()=>{mouseStroke.on=false;down=null;});
 el.addEventListener('contextmenu',e=>{if(S.app==='blocks')e.preventDefault();});
 el.addEventListener('pointerleave',()=>{if(!down)mouseIn=false;});
@@ -1223,7 +1225,7 @@ const BNAME={1:'Трава',2:'Земля',3:'Камень',4:'Бревно',5:'
 const BTILE={1:[0,1,2],2:[2,2,2],3:[3,3,3],4:[5,4,5],5:[6,6,6],6:[7,7,7],7:[8,8,8],8:[9,9,9],9:[10,10,10],10:[11,11,11],11:[12,13,2]};
 const BCOL={1:'#5fae3a',2:'#8a5a32',3:'#8a8f96',4:'#6b4a2b',5:'#3f8a2c',6:'#e3d39a',7:'#b88a4e',8:'#cfefff',9:'#a8432f',10:'#7d8187',11:'#f2f6fb'};
 const HOTBAR=[1,2,3,10,7,4,8,9],TRANSP={5:1,8:1};
-let bSeed=0,bSel=4,bSelT=7,bState='title',bWorlds=[],bWid=null,bMeta={type:'normal',mode:'creative'},bInv={},bDock=false,menuAng=0,bDelArm=null,bNew=null,invT=0,bMode='break',bFly=false,bWalk=false,bView='in',bInit=false,bOnGround=false,bTime=.3,handWalk=false,handTurn=0,handBack=false;
+let bEasy=localStorage.getItem('nh_beasy')!=='0',bHoldT=null,bSeed=0,bSel=4,bSelT=7,bState='title',bWorlds=[],bWid=null,bMeta={type:'normal',mode:'creative'},bInv={},bDock=false,menuAng=0,bDelArm=null,bNew=null,invT=0,bMode='break',bFly=false,bWalk=false,bView='in',bInit=false,bOnGround=false,bTime=.3,handWalk=false,handTurn=0,handBack=false;
 const bP=new V3(8,30,8),bVel=new V3(),bIn={f:0,s:0,up:0,keys:new Set(),joy:{x:0,y:0}};
 const bw=new THREE.Group();bw.visible=false;scene.add(bw);
 /* текстуры: свои пиксельные рисунки 16×16, собранные в один атлас */
@@ -1374,7 +1376,7 @@ function bDay(dt){bTime=(bTime+dt/600)%1;const sunH=Math.sin(bTime*Math.PI*2);co
 function uiOnTop(on){uiRoot.children.forEach(m=>{m.material.depthTest=!on;m.renderOrder=on?10:(m===shadeP.mesh?5:0);});handViz.forEach(H=>{H.joints.renderOrder=H.bones.renderOrder=on?20:0;H.jm.depthTest=H.bm.depthTest=!on;});}
 function startBlocks(){if(!bInit)initBlocks();else{wList();}bw.visible=true;uiOnTop(true);bState='title';bDelArm=null;setBView('in');syncBctl();bWalk=false;bFly=false;bMenuP.draw();}
 function bPlay(){bState='play';bw.rotation.y=0;menuAng=0;setBView('in');hud.draw();bLeg.h=-1;
-  toast(handsOn?'Кулак — идти · щипок — ломать · ладонь — инвентарь':'Нажми на блок — сломать. Инвентарь — кнопка «Инв.»');}
+  toast(bEasy?(handsOn?'Кулак — идти · щипок — поставить · держи щипок — сломать':'Нажми — поставить блок · держи — сломать'):(handsOn?'Кулак — идти · щипок — ломать · ладонь — инвентарь':'Нажми на блок — сломать. Инвентарь — кнопка «Инв.»'));}
 function bToMenu(st){bSave(true);bState=st;invT=0;bWalk=false;bMenuP.draw();}
 function stopBlocks(){bSave(true);S.app=null;bw.visible=false;bw.rotation.y=0;world.visible=true;$('bctl').hidden=true;bLeg.mesh.visible=false;bMenuP.mesh.visible=false;invT=0;invP.mesh.visible=false;
   uiOnTop(false);scene.background=null;bIn.keys.clear();bIn.joy.x=bIn.joy.y=0;applyEnv();}
@@ -1438,13 +1440,14 @@ function drawBMenu(g,p){const W=1320,H=840;rr(g,0,0,W,H,36);g.fillStyle='rgba(16
     row(456,'Зерно мира');T(g,String(n.seed),330,504,28,'#fff',700);B('ns','Другое',1060,472,200,64,()=>n.seed=1+(Math.random()*1e9|0),false,21);
     B('nc','Создать и играть',W/2-330,620,420,96,wCreate,true,28);B('nx','Отмена',W/2+110,620,220,96,()=>bState='worlds',false,24);return;}
   if(bState==='help'){T(g,'Как играть',44,60,38,'#fff',800);B('hb','← Назад',W-220,28,180,64,()=>bState='title',false,22);
-    const L=[['Кулак','идти (у края кадра — поворот)'],['Щипок (большой + указательный)','ломать, держи — ломает дальше'],['Большой + средний','поставить блок'],['Два пальца (V)','прыжок'],
+    const L=bEasy?[['Кулак','идти туда, куда смотришь; на ступеньку прыгает сам'],['Щипок коротко','поставить блок'],['Щипок и держать','сломать блок (держи — ломает дальше)'],['Раскрытая ладонь','инвентарь у запястья'],['Поворот','просто поверни голову'],['Без рук: коротко нажать','поставить блок'],['Без рук: нажать и держать','сломать блок'],['Пауза → Управление','переключить на полное']]:[['Кулак','идти (у края кадра — поворот)'],['Щипок (большой + указательный)','ломать, держи — ломает дальше'],['Большой + средний','поставить блок'],['Два пальца (V)','прыжок'],
       ['Раскрытая ладонь','инвентарь у запястья'],['Большой палец вверх','следующий блок'],['«Пистолет»','шаг назад'],['Обе руки щипком','скрыть или показать меню']];
     L.forEach(([a,b],i)=>{const y=120+i*74;g.fillStyle='rgba(255,255,255,.05)';rr(g,40,y,1240,64,18);g.fill();T(g,a,70,y+32,23,'#9cc0ff',700);T(g,b,560,y+32,23,'#fff',500);});
     T(g,'Без рук: нажми на блок — сломать, кнопка «Строить» — ставить. Клавиши: WASD, пробел, F — полёт, I — инвентарь, Esc — пауза',W/2,730,18,'#aab0bd',500,'center');return;}
   if(bState==='pause'){T(g,'Пауза',W/2,110,54,'#fff',800,'center');T(g,bMeta?.name||'',W/2,170,24,'#9cc0ff',600,'center');let y=230;
     B('pc','Продолжить',W/2-320,y,640,88,()=>{bState='play';},true,28);y+=104;
     B('pi','Инвентарь',W/2-320,y,310,80,()=>{bState='play';showInv();},false,24);B('pd',bDock?'Нижнее меню: показано':'Нижнее меню: скрыто',W/2+10,y,310,80,()=>{bDock=!bDock;},bDock,20);y+=96;
+    B('pe','Управление: '+(bEasy?'простое':'полное'),W/2-320,y,640,80,()=>{bEasy=!bEasy;try{localStorage.setItem('nh_beasy',bEasy?'1':'0');}catch(e){}bLeg.h=-1;syncBctl();hud.draw();},bEasy,24);y+=96;
     B('pm','Сохранить и выйти в меню',W/2-320,y,640,80,()=>{bToMenu('title');},false,24);y+=96;
     B('pq','Выйти из Кубомира',W/2-320,y,640,80,()=>{closeApp();S.win=true;},false,24);}}
 const bMenuP=new Panel(2.2,1.4,1320,840,drawBMenu,1.5);bMenuP.mesh.visible=false;uiRoot.add(bMenuP.mesh);
@@ -1453,6 +1456,13 @@ const bMenuP=new Panel(2.2,1.4,1320,840,drawBMenu,1.5);bMenuP.mesh.visible=false
    щипок большим+средним — строить, V (два пальца) — прыжок, большой палец вверх — следующий блок, ладонь — стоп,
    «пистолет» (большой и указательный в стороны) — назад шагом */
 function blocksHand(H,lm,r,dt){if(bState!=='play')return;bAim(r);const sz=_dd(lm[0],lm[9])||.1;
+  if(bEasy){// простое управление: 3 жеста
+    if(H.pinch&&H.empty){H.bHold=(H.bHold||0)+dt;H.bOn=true;if(H.bHold>.38){H.bHold=0;H.bBr=true;bAct(r,'break');}}
+    else{if(H.bOn&&!H.bBr&&!(H.bRel>0))bAct(r,'build');if(H.bOn)H.bRel=.15;H.bOn=false;H.bBr=false;H.bHold=0;}
+    H.bRel=(H.bRel||0)-dt;
+    if(H.gest==='fist'&&H.gestHold>.15)handWalk=true;
+    if(H.gest==='palm'&&H.gestHold>.3){_pv.copy(_hp[9]).lerp(camera.getWorldPosition(_o),.08);_pv.y+=.09;showInv(_pv);}
+    return;}
   // ломать: щипок, с повтором если держать
   if(H.pinch&&H.empty){H.bHold=(H.bHold||0)+dt;if(!H.bAct||H.bHold>.45){H.bAct=true;H.bHold=0;bAct(r,'break');}}else{H.bAct=false;H.bHold=0;}
   // строить: большой + средний
@@ -1472,9 +1482,9 @@ function blocksKey(e,down){const k=e.key.toLowerCase();if(bState!=='play'&&k!=='
 function toggleFly(){if(survival()){toast('В выживании полёт выключен');return;}bFly=!bFly;hud.draw();syncBctl();}
 /* подсказка по жестам над панелью игры */
 const bLeg=new Panel(1.5,.2,900,120,(g,p)=>{rr(g,0,0,900,120,30);g.fillStyle='rgba(20,22,28,.88)';g.fill();
-  if(!handsOn){T(g,'Включи «Руки» в шторке — играй жестами без джойстика',450,60,26,'#fff',700,'center');return;}
-  const L=[['Кулак','идти'],['Щипок','ломать'],['Большой+средний','строить'],['V','прыжок'],['Палец вверх','блок'],['«Пистолет»','назад']];
-  L.forEach(([a,b],i)=>{const x=16+i*146;g.fillStyle='rgba(255,255,255,.07)';rr(g,x,14,138,92,18);g.fill();T(g,a,x+69,44,a.length>12?14:18,'#9cc0ff',700,'center');T(g,b,x+69,80,20,'#fff',600,'center');});},2);
+  if(!handsOn){T(g,bEasy?'Коротко нажми — поставить блок · держи — сломать':'Включи «Руки» в шторке — играй жестами без джойстика',450,60,bEasy?24:26,'#fff',700,'center');return;}
+  const L=bEasy?[['Кулак','идти (прыгает сам)'],['Щипок коротко','поставить'],['Щипок держать','сломать'],['Ладонь','инвентарь']]:[['Кулак','идти'],['Щипок','ломать'],['Большой+средний','строить'],['V','прыжок'],['Палец вверх','блок'],['«Пистолет»','назад']];
+  const cw=bEasy?217:146;L.forEach(([a,b],i)=>{const x=16+i*cw;g.fillStyle='rgba(255,255,255,.07)';rr(g,x,14,cw-8,92,18);g.fill();T(g,a,x+cw/2-4,44,a.length>14?15:18,'#9cc0ff',700,'center');T(g,b,x+cw/2-4,80,b.length>14?17:20,'#fff',600,'center');});},2);
 bLeg.mesh.visible=false;bLeg.h=-1;uiRoot.add(bLeg.mesh);bLeg.mesh.position.set(0,1.47,-1.66);bLeg.mesh.rotation.x=-.1;
 /* кнопки и джойстик на экране телефона — если руки выключены */
 {const joy=$('bjoy'),knob=$('bknob');let jid=null;const setK=(x,y)=>{knob.style.transform=`translate(${x*45}px,${y*45}px)`;bIn.joy.x=x;bIn.joy.y=y;};
@@ -1485,9 +1495,9 @@ bLeg.mesh.visible=false;bLeg.h=-1;uiRoot.add(bLeg.mesh);bLeg.mesh.position.set(0
   $('bmode2').addEventListener('click',()=>{bMode=bMode==='break'?'build':'break';hud.draw();syncBctl();});
   $('bfly2').addEventListener('click',()=>{toggleFly();});
   $('bnew').addEventListener('click',()=>{bToMenu('pause');});}
-function syncBctl(){$('bmode2').textContent=bMode==='break'?'Режим: ломать':'Режим: строить';$('bfly2').textContent=bFly?'Полёт: вкл':'Полёт: выкл';}
+function syncBctl(){$('bmode2').style.display=bEasy?'none':'';$('bmode2').textContent=bMode==='break'?'Режим: ломать':'Режим: строить';$('bfly2').textContent=bFly?'Полёт: вкл':'Полёт: выкл';}
 function drawBlocksHud(g,p){syncBctl();const b=(id,l,x,w,fn,pri,sz=18)=>btn(g,p,id,l,x,37,w,56,fn,pri,sz);
-  b('bm',bMode==='break'?'Ломать':'Строить',14,104,()=>{bMode=bMode==='break'?'build':'break';},bMode==='build');
+  if(bEasy)b('bm','Жесты',14,104,()=>{toast('Коротко — поставить, держать — сломать. Кулак — идти');});else b('bm',bMode==='break'?'Ломать':'Строить',14,104,()=>{bMode=bMode==='break'?'build':'break';},bMode==='build');
   g.imageSmoothingEnabled=false;const bt=barTypes();for(let i=0;i<8;i++){const t=bt[i],x=124+i*46,sel=t&&t===bSelT,hv=p.b('hb'+i,x,33,42,64,()=>{if(t)selBlock(t);else showInv();});
     g.fillStyle=sel?'#4d8dff':hv?'rgba(255,255,255,.25)':'rgba(255,255,255,.1)';rr(g,x,33,42,64,12);g.fill();
     if(t){g.drawImage(atlas,BTILE[t][1]*16,0,16,16,x+5,41,32,32);if(survival())T(g,String(bInv[t]||0),x+21,85,14,'#ffd54a',700,'center');}}
