@@ -121,13 +121,13 @@ const CATS=[['all','Все приложения'],['games','Игры'],['web','�
 const DEF_INST={youtube:1,browser:1,zololet:1,balloons:1,xo:1};
 const SDEF={env:'valley',h24:true,sound:true,parts:true,scale:1,height:0,inst:{...DEF_INST},
   follow:false,
-  /* руки */ hands2:true,noFeet:true,bigText:true,predict:true,handView:'skel',handRay:true,pinchSens:2,dwell:.7,dwellOn:true,gestures:true,
+  /* руки */ hands2:false,noFeet:true,bigText:true,predict:true,handView:'quest',winA:0,winDY:0,handRay:true,pinchSens:2,dwell:.7,dwellOn:true,gestures:true,
   /* экран и система */ perf:'auto',bright:1,vol:.8,dnd:false,night:false,ptDim:0,setTab:'screen',wx:0,notes:[],notif:[],seen:0};
 const PERSIST=Object.keys(SDEF);
 const S={view:'library',cat:'all',win:true,app:null,...JSON.parse(JSON.stringify(SDEF))};
 try{const L=JSON.parse(localStorage.getItem('novahome1')||'{}');for(const k of PERSIST)if(k in L)S[k]=L[k];}catch(e){}
 for(const k in APPS)if(APPS[k].sys)S.inst[k]=1;
-if(!localStorage.getItem('nh_v4')){S.hands2=true;S.bigText=true;if(S.scale<1.2)S.scale=1.2;try{localStorage.setItem('nh_v4','1');}catch(e){}}
+if(!localStorage.getItem('nh_v5')){S.hands2=false;S.bigText=true;S.handView='quest';if(S.scale<1.2||S.scale>=1.3)S.scale=1.2;try{localStorage.setItem('nh_v4','1');localStorage.setItem('nh_v5','1');}catch(e){}}
 let saveT=0;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{const o={};for(const k of PERSIST)o[k]=S[k];
   try{localStorage.setItem('novahome1',JSON.stringify(o));}catch(e){if(S.notif.length>5){S.notif.length=5;save();}}},150);};
 const installing={};
@@ -203,7 +203,7 @@ function applyEnv(){const real=S.env==='real'&&(xrMode==='immersive-ar'||camOn),
 /* ---------- 2D-рисование панелей ---------- */
 const FONT='Inter,system-ui,sans-serif';
 function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
-function T(g,s,x,y,sz,col='#fff',wt=600,al='left'){if(S.bigText){sz=Math.round(sz*1.14);if(wt<600)wt=600;}g.font=`${wt} ${sz}px ${FONT}`;g.fillStyle=col;g.textAlign=al;g.textBaseline='middle';g.fillText(s,x,y);}
+function T(g,s,x,y,sz,col='#fff',wt=600,al='left'){if(S.bigText){sz=Math.round(sz*1.2);if(wt<700)wt=wt<600?600:700;}g.font=`${wt} ${sz}px ${FONT}`;g.fillStyle=col;g.textAlign=al;g.textBaseline='middle';g.fillText(s,x,y);}
 function grad(g,x,y,w,h,a,b){const gr=g.createLinearGradient(x,y,x+w,y+h);gr.addColorStop(0,a);gr.addColorStop(1,b);return gr;}
 const panels=[];
 class Panel{
@@ -322,22 +322,22 @@ function pickEnv(id){if(id==='real'&&xrMode!=='immersive-ar'&&!camOn){toast('В�
   if(id==='photo'&&(!photoImg||S.env==='photo')){$('photo').click();return;}
   S.env=id;applyEnv();save();}
 const SETTABS=[['screen','Экран'],['hands','Руки'],['gest','Жесты'],['sound','Звук'],['system','Система']];
-const GHELP={nova:[['Щипок любой рукой','нажать кнопку'],['Навести палец и подержать','нажать кнопку'],['Щипок и тянуть','листать страницу, двигать окно'],
-    ['Две ладони','открыть / закрыть меню'],['Два кулака','назад'],['Две «V» (два пальца)','снимок экрана'],['Щипок двумя руками, развести','окно больше / меньше'],['Левая ладонь (подержать)','шторка уведомлений']],
+const GHELP={nova:[['Зажать два пальца мимо кнопок','открыть / закрыть меню'],['Щипок любой рукой','нажать кнопку'],['Навести палец и подержать','нажать кнопку'],['Щипок за ручку под окном','передвинуть окно'],
+    ['Две ладони','открыть / закрыть меню'],['Два кулака','назад'],['Две «V» (два пальца)','снимок экрана'],['Щипок двумя руками','открыть / закрыть меню'],['Щипок и тянуть','листать страницу']],
   game:[['Левый кулак','идти туда, куда смотришь'],['Два кулака','шаг назад'],['Левый щипок','прыжок'],['Левая ладонь','инвентарь у запястья'],
     ['Правый щипок коротко','поставить блок'],['Правый щипок держать','сломать блок'],['Правый палец вверх','следующий блок'],['Две ладони','пауза игры']]};
 let gTab='nova';
 function drawGestHelp(g,p){const x=290,w=990;
   [['nova','В лаунчере'],['game','В Кубомире']].forEach(([id,l],i)=>btn(g,p,'gh'+id,l,x+i*250,118,236,62,()=>{gTab=id;},gTab===id,24));
   T(g,S.hands2?'Держи жест ~1 секунду':'Включи «Две руки» в «Руки»',x+w,149,20,S.hands2?'#aab0bd':'#ffd54a',600,'right');
-  GHELP[gTab].forEach(([a,b],i)=>{const y=196+i*76;g.fillStyle=i%2?'rgba(255,255,255,.04)':'rgba(255,255,255,.08)';rr(g,x,y,w,68,18);g.fill();
-    T(g,a,x+24,y+34,26,'#9cc0ff',800);T(g,b,x+w-24,y+34,26,'#fff',700,'right');});}
+  GHELP[gTab].forEach(([a,b],i)=>{const y=192+i*(GHELP[gTab].length>8?70:76);g.fillStyle=i%2?'rgba(255,255,255,.04)':'rgba(255,255,255,.08)';rr(g,x,y,w,62,18);g.fill();
+    T(g,a,x+24,y+31,24,'#9cc0ff',800);T(g,b,x+w-24,y+31,24,'#fff',700,'right');});}
 function vSet(g,p){SETTABS.forEach(([id,name],i)=>{const y=134+i*70,sel=S.setTab===id,h=p.b('st'+id,24,y,236,58,()=>{S.setTab=id;save();});
     if(sel||h){g.fillStyle=sel?'rgba(77,141,255,.22)':'rgba(255,255,255,.07)';rr(g,24,y,236,58,16);g.fill();}T(g,name,44,y+29,23,sel?'#9cc0ff':'#d6d9e0',sel?700:500);});
   T(g,'Nova Home 3.0',44,760,19,'#7d8494',600);T(g,'сделано с Claude',44,790,17,'#5d6475',500);
   const R={screen:[['t','h24','24-часовой формат времени'],['t','parts','Летающие огоньки'],['r','bright','Яркость панелей',.4,1.3],
       ['t','bigText','Крупный и жирный текст (для VR Box)'],['s','scale','Размер окна',.7,1.7,.1,v=>Math.round(v*100)+'%'],['s','height','Высота окна',-3,3,1,v=>(v>0?'+':'')+v],['c','perf','Производительность',[['auto','Авто'],['quality','Качество'],['speed','Скорость']]],['t','follow','Меню следует за взглядом'],['a','center','Поставить меню перед глазами',recenter]],
-    hands:[['t','hands2','Две руки (жесты двумя руками)'],['t','noFeet','Не принимать ноги за руки'],['t','predict','Предсказание движения (меньше задержка)'],['c','handView','Вид рук',[['skel','Скелет'],['ghost','Призрак'],['cursor','Только курсор']]],['t','handRay','Луч от руки'],
+    hands:[['t','hands2','Две руки (медленнее, лучше на мощном телефоне)'],['t','noFeet','Не принимать ноги за руки'],['t','predict','Предсказание движения (меньше задержка)'],['c','handView','Вид рук',[['quest','Как в Quest'],['skel','Скелет'],['ghost','Призрак'],['cursor','Только курсор']]],['t','handRay','Луч от руки'],
       ['c','pinchSens','Чувствительность щипка',[[1,'Низкая'],[2,'Средняя'],[3,'Высокая']]],['t','dwellOn','Нажатие наведением пальца'],['s','dwell','Время наведения',.4,1.4,.1,v=>v.toFixed(1)+' с'],['t','gestures','Жесты (ладонь, кулак, два пальца)']],
     sound:[['t','sound','Звуки интерфейса'],['r','vol','Громкость',0,1],['a','test','Проверить звук',()=>{unlockAudio();beep(660,.15,.08);setTimeout(()=>beep(880,.15,.08),160);}]],
     system:[['t','dnd','Не беспокоить'],['t','night','Ночной свет'],['r','ptDim','Затемнение комнаты в MR',0,.8],['a','welcome','Показать подсказки',showHelp],
@@ -413,11 +413,14 @@ function makeWin(kind){const holder=document.createElement('div');holder.classNa
   let drag=null;bar.addEventListener('pointerdown',e=>{if(e.target.closest('button')||W.max||SLOTS[kind]?.cine)return;drag={x:e.clientX,a:W.ang};try{bar.setPointerCapture(e.pointerId);}catch(_){}});
   bar.addEventListener('pointermove',e=>{if(!drag)return;W.ang=clamp(drag.a+(e.clientX-drag.x)*.004,-2.4,2.4);placeWin(W);});
   bar.addEventListener('pointerup',()=>drag=null);bar.addEventListener('pointercancel',()=>drag=null);
+  W.dy=0;W.gp=new Panel(.42,.07,360,60,drawGrab,2);W.gp.grab=W;W.gp.tgtRef=W;W.gp.mesh.visible=false;W.gp.draw();
   wins[kind]=W;return W;}
 function placeWin(W){const s=SLOTS[W.kind]||{a:.8,w:1.9};
   if(s.cine){W.el.style.width='1280px';W.el.style.height='784px';W.obj.position.set(0,2.75,-6.4);W.obj.rotation.set(0,0,0);W.obj.scale.setScalar(7.2/1280);}
   else{const d=(s.d||2.15)*(W.big?.8:1),a=W.big?0:W.ang;W.el.style.width='1280px';W.el.style.height='840px';
-    W.obj.position.set(Math.sin(a)*d,W.big?1.62:(s.y||1.62),-Math.cos(a)*d);W.obj.rotation.set(0,-a,0);W.obj.scale.setScalar(s.w*(W.big?1.35:1)/1280);}
+    W.obj.position.set(Math.sin(a)*d,(W.big?1.62:(s.y||1.62))+(W.big?0:W.dy||0),-Math.cos(a)*d);W.obj.rotation.set(0,-a,0);W.obj.scale.setScalar(s.w*(W.big?1.35:1)/1280);}
+  if(W.gp){const sc=W.obj.scale.x,hh=840*sc/2;W.gp.mesh.visible=W.obj.visible&&!s.cine&&!W.big;W.gp.mesh.position.set(Math.sin(W.big?0:W.ang)*(W.obj.position.length()?Math.hypot(W.obj.position.x,W.obj.position.z):2)-0,W.obj.position.y-hh-.07,0);
+    putA(W.gp.mesh,W.big?0:W.ang,Math.hypot(W.obj.position.x,W.obj.position.z)-.02,W.obj.position.y-hh-.07);}
   W.el2.style.width=W.el.style.width;W.el2.style.height=W.el.style.height;W.obj2.position.copy(W.obj.position);W.obj2.rotation.copy(W.obj.rotation);W.obj2.scale.copy(W.obj.scale);W.obj2.visible=W.obj.visible;}
 function loadWin(W,url,title,force){W.url=url;W.title=title;W.el.querySelector('.w3t').textContent=title;W.el2.querySelector('.w3t').textContent=title;
   for(const f of [W.iframe,W.iframe2]){
@@ -427,7 +430,7 @@ function openWeb(kind,url,title){let host='';try{host=new URL(url).hostname;}cat
   if(EXT.test(host)){toast('Открываю '+title+'… Назад в лаунчер — кнопка «Назад» телефона');setTimeout(()=>{if(renderer.xr.isPresenting)renderer.xr.getSession()?.end();try{location.assign(url);}catch(e){location.href=url;}},500);return null;}
   if(renderer.xr.isPresenting){renderer.xr.getSession()?.end();}
   const W=wins[kind]||makeWin(kind);loadWin(W,url,title);W.obj.visible=true;W.open=true;placeWin(W);return W;}
-function closeWin(kind){const W=wins[kind];if(!W)return;if(W.max)toggleMax(W);W.big=false;W.obj.visible=W.obj2.visible=false;W.open=false;
+function closeWin(kind){const W=wins[kind];if(!W)return;if(W.max)toggleMax(W);W.big=false;W.obj.visible=W.obj2.visible=false;W.open=false;if(W.gp)W.gp.mesh.visible=false;
   for(const f of [W.iframe,W.iframe2]){f.removeAttribute('srcdoc');f.src='about:blank';f.dataset.u='';}W.same=false;W.html=null;padKeys(new Set());
   if(kind==='cinema'&&S.app==='cinema')cineScreen.visible=true;
   if(kind==='zololet'&&!S.app){S.win=true;}
@@ -624,14 +627,17 @@ function drawHud(g,p){if(!S.app)return;rr(g,0,0,900,130,40);g.fillStyle='#16181e
     g.fillStyle=PCOL[pcol];g.beginPath();g.arc(598,65,Math.max(3,psize*700),0,7);g.fill();
     b('clr','Очистить',634,140,()=>{paintMesh.count=0;});b('exit','Выход',786,100,exit);}}
 
-const win=new Panel(2.2,1.4,1320,840,drawWin,1.5);
-const dock=new Panel(2.13,.2,1280,120,drawDock,2);dock.mesh.position.set(0,.98,-1.45);dock.mesh.rotation.x=-.42;
+const win=new Panel(2.2,1.4,1320,840,drawWin,2);
+const dock=new Panel(2.13,.2,1280,120,drawDock,2.5);dock.mesh.position.set(0,.98,-1.45);dock.mesh.rotation.x=-.42;
 const toastP=new Panel(1.27,.167,760,100,drawToast,2);toastP.mesh.visible=false;
 const hud=new Panel(1.5,.217,900,130,drawHud,2);hud.mesh.position.set(0,1.28,-1.62);hud.mesh.rotation.x=-.25;hud.mesh.visible=false;
-const statusP=new Panel(2.2,.11,1320,66,drawStatus,2);
+const statusP=new Panel(2.2,.11,1320,66,drawStatus,2.5);
 const shadeP=new Panel(2.2,1.161,1440,760,drawShade,1.5);shadeP.mesh.visible=false;shadeP.mesh.renderOrder=5;
 /* весь интерфейс в одной группе: его можно повернуть к взгляду («центрировать») или пустить следовать за головой, как на Quest */
-const uiRoot=new THREE.Group();scene.add(uiRoot);[win,dock,toastP,hud,statusP,shadeP].forEach(p=>uiRoot.add(p.mesh));
+/* «ручка» под окном: зажми и тяни (или нажми и поведи головой), чтобы передвинуть окно */
+var grab=null;function drawGrab(g,p){const hv=p.hover==='grab'||(grab&&grab.tgt===p.tgtRef);p.b('grab',0,0,360,60,()=>{});rr(g,70,16,220,28,14);g.fillStyle=hv?'#ffffff':'rgba(235,240,250,.78)';g.fill();}
+const grabP=new Panel(.42,.07,360,60,drawGrab,2);grabP.tgtRef='main';grabP.grab='main';grabP.draw();
+const uiRoot=new THREE.Group();scene.add(uiRoot);[win,dock,toastP,hud,statusP,shadeP,grabP].forEach(p=>uiRoot.add(p.mesh));
 const _cd=new V3();function camYaw(){camera.getWorldDirection(_cd);return Math.atan2(-_cd.x,-_cd.z);}
 let uiYawT=0;
 /* ---------- система как на телефоне: строка состояния, шторка, уведомления, быстрые настройки ---------- */
@@ -706,7 +712,7 @@ function goBack(){if(shadeOn){shadeOn=false;return;}const open=Object.values(win
   if(S.app){closeApp();S.win=true;toast('Назад');redrawAll();return;}
   if(S.win&&S.view!=='library'){S.view='library';toast('Назад');redrawAll();return;}
   if(!menuOn){toggleMenu();return;}}
-function recenter(){uiYawT=camYaw();uiRoot.rotation.y=uiYawT;toast('Меню перед глазами');}
+function recenter(){uiYawT=camYaw();uiRoot.rotation.y=uiYawT;S.winA=0;S.winDY=0;save();layout();toast('Меню перед глазами');}
 async function setTorch(on){const tr=camVideo?.srcObject?.getVideoTracks?.()[0];if(!tr){toast('Сначала включи камеру');return;}
   try{const c=tr.getCapabilities?.()||{};if(!c.torch){toast('Фонарик недоступен на этой камере');return;}await tr.applyConstraints({advanced:[{torch:on}]});torchOn=on;}catch(e){toast('Фонарик недоступен');}}
 function applyVolume(){if(video)video.volume=S.vol;music.el.volume=S.vol;}
@@ -855,17 +861,19 @@ function vMusic(g,p){const cur=music.list[music.i];
   btn(g,p,'madd','+ Добавить песни',640,480,300,64,()=>$('aud').click(),false,22);
   music.list.slice(0,4).forEach((s,i)=>{const y=564+i*58,on=i===music.i;btn(g,p,'ml'+i,'',640,y,640,50,()=>musicPlay(i),on);g.save();g.beginPath();g.rect(656,y,600,50);g.clip();T(g,(i+1)+'.  '+s.name,660,y+25,20,'#fff',600);g.restore();});}
 
-function layout(){const k=stereoOn?.78:1,y=1.55+S.height*.1+.7*(S.scale-1)*.9;/* большое окно растёт вверх, а не на нижнее меню */
-  const up=stereoOn?.08:0;win.mesh.position.set(0,1.6+(y-1.6)*k+up,-2.1*k);
-  statusP.mesh.position.set(0,1.6+(y+.7*S.scale+.1-1.6)*k+up,-2.1*k);statusP.mesh.scale.setScalar(S.scale);
-  toastP.mesh.position.set(0,1.6+(y+.7*S.scale+.26-1.6)*k+up+(stereoOn?.04:0),-2.06*k);
+const putA=(m,a,r,y)=>{m.position.set(Math.sin(a)*r,y,-Math.cos(a)*r);m.rotation.y=-a;};
+function layout(){const k=stereoOn?.78:1,y=.82+.7*S.scale+S.height*.1+S.winDY;/* большое окно растёт вверх, а не на нижнее меню */
+  const up=stereoOn?.08:0,a=S.winA;putA(win.mesh,a,2.1*k,1.6+(y-1.6)*k+up);
+  putA(statusP.mesh,a,2.1*k,1.6+(y+.7*S.scale+.1-1.6)*k+up);statusP.mesh.scale.setScalar(S.scale);
+  putA(toastP.mesh,a,2.06*k,1.6+(y+.7*S.scale+.26-1.6)*k+up+(stereoOn?.04:0));
+  putA(grabP.mesh,a,2.08*k,1.6+(y-.7*S.scale-.07-1.6)*k+up);grabP.mesh.scale.setScalar(Math.max(1,S.scale));
   shadeP.mesh.position.set(0,1.6+(1.72-1.6)*k+up,-1.75*k);
-  dock.mesh.position.set(0,1.6-.62*k,-1.45*k);hud.mesh.position.set(0,1.6-.32*k,-1.62*k);
-  const sc=1;dock.mesh.scale.setScalar(sc);hud.mesh.scale.setScalar(sc);toastP.mesh.scale.setScalar(sc);win.mesh.userData.k=sc;}
+  dock.mesh.position.set(0,1.6-.74*k,-1.45*k);hud.mesh.position.set(0,1.6-.32*k,-1.62*k);
+  const sc=S.bigText?1.12:1;dock.mesh.scale.setScalar(sc);hud.mesh.scale.setScalar(1);toastP.mesh.scale.setScalar(sc);win.mesh.userData.k=1;}
 function applySettings(){parts.visible=S.parts;layout();
   const b=clamp(S.bright,.3,1.3);panels.forEach(p=>p.mesh.material.color.setScalar(b));
   $('night').classList.toggle('on',!!S.night);$('ptdim').style.opacity=S.ptDim;applyHandLook();}
-function redrawAll(){win.draw();dock.draw();hud.draw();statusP.draw();if(shadeOn)shadeP.draw();if(S.app==='blocks'){bMenuP.draw();if(invP.mesh.visible)invP.draw();}}
+function redrawAll(){win.draw();dock.draw();grabP.draw();for(const k in wins)wins[k].gp?.draw();hud.draw();statusP.draw();if(shadeOn)shadeP.draw();if(S.app==='blocks'){bMenuP.draw();if(invP.mesh.visible)invP.draw();}}
 
 /* ---------- установка и запуск ---------- */
 function install(id){installing[id]=0;}
@@ -949,7 +957,21 @@ let mouseIn=false,down=null,mouseStroke={last:null,on:false};
 function targets(){const t=panels.filter(p=>p.mesh.visible).map(p=>p.mesh);if(S.app==='balloons')balloons.forEach(b=>b.visible&&t.push(b));return t;}
 function hitInfo(h){if(!h)return null;const p=h.object.userData.panel;if(p)return {p,b:h.uv?p.at(h.uv):null,h};if(h.object.userData.balloon)return {bal:h.object,h};return null;}
 function castMouse(){ray.setFromCamera(mouse,camera);return hitInfo(ray.intersectObjects(targets(),false)[0]);}
-function activate(info){if(!info)return false;if(info.win){winClick(info.win);return true;}if(info.bal){pop(info.bal);return true;}
+/* перетаскивание окон за ручку */
+grab=null;const _gq=new THREE.Quaternion(),_gv=new V3();
+function grabAim(dir){/* направление луча → угол и высота (для главного окна — в системе меню) */
+  _gv.copy(dir);if(grab.tgt==='main')_gv.applyQuaternion(_gq.copy(uiRoot.quaternion).invert());
+  const hz=Math.hypot(_gv.x,_gv.z)||1e-4;return {a:Math.atan2(_gv.x,-_gv.z),y:_gv.y/hz*2.1};}
+function startGrab(tgt,H,r){grab={tgt,H,t:0,still:0};const p=grabAim(r.direction);
+  const cur=tgt==='main'?{a:S.winA,y:S.winDY}:{a:tgt.ang,y:tgt.dy||0};grab.da=cur.a-p.a;grab.dy=cur.y-p.y;grab.last=p;
+  beep(520,.06);toast(H?'Тяни, не разжимая пальцы':'Поведи головой, чтобы двигать окно. Нажми ещё раз — отпустить');redrawAll();}
+function moveGrab(r,dt){const p=grabAim(r.direction);grab.t+=dt;
+  if(!grab.H){if(Math.abs(p.a-grab.last.a)+Math.abs(p.y-grab.last.y)<.01)grab.still+=dt;else grab.still=0;if(grab.still>1.6&&grab.t>1.2){endGrab();return;}}
+  grab.last=p;const a=clamp(p.a+grab.da,-2.4,2.4),y=clamp(p.y+grab.dy,-1.2,1.4);
+  if(grab.tgt==='main'){S.winA=clamp(a,-1.5,1.5);S.winDY=y;layout();}else{grab.tgt.ang=a;grab.tgt.dy=y;placeWin(grab.tgt);}}
+function endGrab(){if(!grab)return;grab=null;save();beep(440,.06);redrawAll();}
+function grabUpdate(dt){if(!grab||grab.H)return;if(stereoOn||gyro||renderer.xr.isPresenting)ray.setFromCamera(_center,camera);else if(mouseIn)ray.setFromCamera(mouse,camera);else return;moveGrab(ray.ray,dt);}
+function activate(info){if(!info)return false;if(info.p&&info.p.grab){if(grab)endGrab();else{ray.setFromCamera(stereoOn||gyro?_center:mouse,camera);startGrab(info.p.grab,null,ray.ray);}return true;}if(info.win){winClick(info.win);return true;}if(info.bal){pop(info.bal);return true;}
   if(info.b){beep(660,.06);info.b.fn(info.b.hx/info.b.w,info.b.hy/info.b.h);redrawAll();return true;}return true;}
 function setMouse(e){mouse.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);mouseIn=true;}
 const touches=new Map();let twoTimer=null;
@@ -966,7 +988,7 @@ el.addEventListener('pointerdown',e=>{try{el.setPointerCapture(e.pointerId)}catc
 let topSwipe=null;
 el.addEventListener('pointermove',e=>{setMouse(e);if(topSwipe!=null&&e.clientY-topSwipe>70){topSwipe=null;down=null;toggleShade(true);return;}if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.hypot(dx,dy)>6)down.moved=true;
   if(!down.paint&&down.moved){yaw=down.yaw+dx*.004;if(!gyro)pitch=clamp(down.pitch+dy*.004,-1.2,1.2);}});
-el.addEventListener('pointerup',e=>{if(down&&!down.moved&&!down.paint){const inf=stereoOn?gazeWin(castGaze()):castMouse();if(inf)activate(inf);else if(S.app==='blocks'&&!down.held){if(stereoOn)ray.setFromCamera(_center,camera);else ray.setFromCamera(mouse,camera);bAct(ray.ray,bEasy?'build':e.button===2?'build':null);}}clearTimeout(bHoldT);mouseStroke.on=false;down=null;});
+el.addEventListener('pointerup',e=>{if(grab&&!grab.H&&grab.t>.2&&down&&!down.moved){endGrab();down=null;return;}if(down&&!down.moved&&!down.paint){const inf=stereoOn?gazeWin(castGaze()):castMouse();if(inf)activate(inf);else if(S.app==='blocks'&&!down.held){if(stereoOn)ray.setFromCamera(_center,camera);else ray.setFromCamera(mouse,camera);bAct(ray.ray,bEasy?'build':e.button===2?'build':null);}}clearTimeout(bHoldT);mouseStroke.on=false;down=null;});
 el.addEventListener('pointercancel',()=>{mouseStroke.on=false;down=null;});
 el.addEventListener('contextmenu',e=>{if(S.app==='blocks')e.preventDefault();});
 el.addEventListener('pointerleave',()=>{if(!down)mouseIn=false;});
@@ -1036,7 +1058,7 @@ function setCam(on){camOn=on;$('cam').classList.toggle('on',on);fitCam();
 $('cam').addEventListener('click',async()=>{unlockAudio();if(camOn)return setCam(false);if(await startCam())setCam(true);});
 /* ---- трекер рук 3.0: ИИ MediaPipe в отдельном потоке + уменьшенные кадры + предсказание движения + распознавание жестов ---- */
 const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14',MODEL='https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
-const HOPT=()=>({runningMode:'VIDEO',numHands:S.hands2?2:1,minHandDetectionConfidence:S.noFeet?.68:.55,minHandPresenceConfidence:S.noFeet?.62:.5,minTrackingConfidence:.5});
+const HOPT=()=>({runningMode:'VIDEO',numHands:S.hands2?2:1,minHandDetectionConfidence:.55,minHandPresenceConfidence:.5,minTrackingConfidence:.5});
 /* код потока: библиотека и загрузчик wasm вставляются прямо в него — так работает и внутри APK (адрес file://) */
 const WHEAD='self.exports={};self.module={exports:self.exports};\n';
 const WTAIL=`
@@ -1070,8 +1092,7 @@ function handShapeOK(h){const d=(a,b)=>Math.hypot(h[a].x-h[b].x,h[a].y-h[b].y);c
   if(d(5,9)/pl>1.1||d(9,13)/pl>1.1)return false;/* пальцы растопырены так, как у руки не бывает */
   return true;}
 function gotHands(lm,sc){if(S.noFeet&&lm.length){camera.getWorldDirection(_gd);
-    if(_gd.y<-.8)lm=[];/* смотришь почти вертикально в пол — там только ноги */
-    else lm=lm.filter((h,i)=>(!sc||sc[i]==null||sc[i]>=.7)&&handShapeOK(h));
+    if(_gd.y<-.82)lm=[];/* смотришь почти вертикально в пол — там только ноги; в остальном трекер как раньше */
     if(!lm.length)feetCnt++;}if(lm.length>1&&Math.hypot(lm[0][0].x-lm[1][0].x,lm[0][0].y-lm[1][0].y)<.12&&Math.hypot(lm[0][9].x-lm[1][9].x,lm[0][9].y-lm[1][9].y)<.12)lm=[lm[0]];/* одна рука, найденная дважды */
   const now=performance.now();if(lm.length){handLM=lm;handT=now;}else if(now-handT>220)handLM=[];/* короткие пропуски не мигают */
   handStamp++;aiCount++;}
@@ -1100,11 +1121,12 @@ const _bm=new THREE.Matrix4(),_bq=new THREE.Quaternion(),_bs=new V3(),_bp=new V3
 const handViz=[0,1].map(()=>{const g=new THREE.Group();g.visible=false;scene.add(g);
   const jm=new THREE.MeshBasicMaterial({color:0xeaf4ff,fog:false,transparent:true,opacity:.95}),bm=new THREE.MeshBasicMaterial({color:0xbfe0ff,fog:false,transparent:true,opacity:.8});
   const joints=new THREE.InstancedMesh(jointGeo2,jm,21),bones=new THREE.InstancedMesh(boneGeo,bm,NB);joints.frustumCulled=bones.frustumCulled=false;
-  joints.instanceMatrix.setUsage(THREE.DynamicDrawUsage);bones.instanceMatrix.setUsage(THREE.DynamicDrawUsage);g.add(joints,bones);
+  joints.instanceMatrix.setUsage(THREE.DynamicDrawUsage);bones.instanceMatrix.setUsage(THREE.DynamicDrawUsage);const palmGeo=new THREE.BufferGeometry();palmGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(7*3),3));palmGeo.setIndex([0,1,2,0,2,3,0,3,4,0,4,5,0,5,6,0,6,1]);
+  const palm=new THREE.Mesh(palmGeo,bm);palm.frustumCulled=false;g.add(joints,bones,palm);
   const beam=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(),new V3(0,0,-1)]),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.35,fog:false}));beam.frustumCulled=false;g.add(beam);
   const dot=new THREE.Group(),ring=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false,transparent:true})),fill=new THREE.Mesh(fillGeo,new THREE.MeshBasicMaterial({color:0x4d8dff,depthTest:false,transparent:true}));
   ring.renderOrder=fill.renderOrder=998;dot.add(ring,fill);dot.visible=false;scene.add(dot);
-  return {g,jm,bm,joints,bones,beam,dot,ring,fill,pinch:false,last:null,f:null,stamp:-1,depth:.5,dwell:0,dwellKey:null,lock:null,hold:0,lm:null,prev:null,t1:0,t0:0,
+  return {g,jm,bm,joints,bones,palm,beam,dot,ring,fill,pinch:false,last:null,f:null,stamp:-1,depth:.5,dwell:0,dwellKey:null,lock:null,hold:0,lm:null,prev:null,t1:0,t0:0,
     gest:'',gestNew:'',gestT:0,gestHold:0,gestDone:false,drag:null};});
 async function enableHands(){if(!await startCam())return false;$('hands').textContent='Загружаю руки…';toast('Загружаю ИИ трекера рук…');
   try{if(!hw&&!hl){try{await initWorker();handMode='поток';}
@@ -1117,8 +1139,8 @@ async function enableHands(){if(!await startCam())return false;$('hands').textCo
   catch(e){$('hands').textContent='Руки не загрузились';toast('Трекер рук не загрузился — нужен интернет');return false;}}
 function disableHands(){handsOn=false;$('hands').classList.remove('on');$('hands').textContent='Руки';handViz.forEach(H=>{H.g.visible=H.dot.visible=false;});if(stereoOn)retRing.visible=retFill.visible=true;}
 $('hands').addEventListener('click',async()=>{unlockAudio();if(handsOn)disableHands();else await enableHands();});
-function applyHandLook(){const v=S.handView;handViz.forEach(H=>{H.joints.visible=v==='skel';H.bones.visible=v!=='cursor';H.beam.visible=S.handRay;
-  H.bm.opacity=v==='ghost'?.42:.8;H.jm.opacity=.95;});}
+function applyHandLook(){const v=S.handView,q=v==='quest';handViz.forEach(H=>{H.joints.visible=v==='skel'||q;H.bones.visible=v!=='cursor';H.palm.visible=q||v==='ghost';H.beam.visible=S.handRay;
+  H.bm.side=THREE.DoubleSide;H.bm.opacity=v==='ghost'?.42:q?.86:.8;H.jm.opacity=q?.92:.95;H.bm.depthWrite=q;});}
 const PINCH={1:[.22,.36],2:[.28,.42],3:[.34,.5]};
 /* распознавание жестов по точкам руки */
 const _dd=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -1162,25 +1184,29 @@ function handsUpdate(hov,dt){if(!handsOn||(!hw&&!hl))return false;pumpHands();
     const wh=winHit(ray.ray);if(wh&&(!h||wh.dist<h.distance)){info={win:wh};h={distance:wh.dist,point:wh.point};}
     H.depth+=((h?clamp(h.distance-.01,.25,1.4):.5)-H.depth)*Math.min(1,dt*10);
     for(let j=0;j<21;j++){const [x,y]=ndc(lm[j]);_v.set(x,y,.5).unproject(camera).sub(_o).normalize();_hp[j].copy(_o).addScaledVector(_v,Math.max(.15,H.depth+(lm[j].z-lm[8].z)*1.2*H.depth));}
-    const jr=.0068*H.depth/.5;
-    for(let j=0;j<21;j++){_bs.setScalar(j===8||j===4?jr*1.25:jr);_bm.compose(_hp[j],_bq.identity(),_bs);H.joints.setMatrixAt(j,_bm);}
+    const jr=.0068*H.depth/.5,Q=S.handView==='quest';
+    for(let j=0;j<21;j++){_bs.setScalar(Q?jr*(j===8||j===4?2.05:j===0?2.6:1.75):(j===8||j===4?jr*1.25:jr));_bm.compose(_hp[j],_bq.identity(),_bs);H.joints.setMatrixAt(j,_bm);}
     for(let n=0;n<NB;n++){const a=_hp[BONES[n*2]],b=_hp[BONES[n*2+1]];_bp.addVectors(a,b).multiplyScalar(.5);_bd.subVectors(b,a);const len=_bd.length()||1e-4;
-      _bq.setFromUnitVectors(UPV,_bd.multiplyScalar(1/len));_bs.set(jr*(S.handView==='ghost'?1.6:.75),len,jr*(S.handView==='ghost'?1.6:.75));_bm.compose(_bp,_bq,_bs);H.bones.setMatrixAt(n,_bm);}
+      _bq.setFromUnitVectors(UPV,_bd.multiplyScalar(1/len));{const br=jr*(Q?1.75:S.handView==='ghost'?1.6:.75);_bs.set(br,len,br);}_bm.compose(_bp,_bq,_bs);H.bones.setMatrixAt(n,_bm);}
     H.joints.instanceMatrix.needsUpdate=true;H.bones.instanceMatrix.needsUpdate=true;
+    if(H.palm.visible){const pa=H.palm.geometry.attributes.position,ids=[0,1,5,9,13,17];_bp.set(0,0,0);ids.forEach(j=>_bp.add(_hp[j]));_bp.multiplyScalar(1/6);
+      pa.setXYZ(0,_bp.x,_bp.y,_bp.z);ids.forEach((j,n)=>pa.setXYZ(n+1,_hp[j].x,_hp[j].y,_hp[j].z));pa.needsUpdate=true;}
     if(S.handRay&&h){const pa=H.beam.geometry.attributes.position;const s=_hp[5];pa.setXYZ(0,s.x,s.y,s.z);pa.setXYZ(1,h.point.x,h.point.y,h.point.z);pa.needsUpdate=true;H.beam.visible=true;}else H.beam.visible=false;
     H.dot.visible=!!h;if(h){H.dot.position.copy(h.point).addScaledVector(ray.ray.direction,-.005);H.dot.quaternion.copy(camera.quaternion);}
     if(info?.b)hov.set(info.p,info.b.id);
     const sz=_dd(lm[0],lm[9])||.1,pd=_dd(lm[4],lm[8])/sz;
     const ext=_dd(lm[8],lm[0])>_dd(lm[6],lm[0])*1.12;
     // щипок: на кнопках меню — нажатие сразу; в окнах — нажатие при отпускании, а движение с зажатыми пальцами двигает окно или листает страницу
-    if(!H.pinch&&pd<pOn){H.pinch=true;H.last=null;H.hold=0;H.empty=!info;H.toggled=false;H.dwell=0;
+    if(!H.pinch&&pd<pOn){H.pinch=true;H.last=null;H.hold=0;H.empty=!info||(info.p&&!info.b&&!info.p.grab);H.toggled=false;H.dwell=0;
       if(info?.win){H.drag={hit:info.win,x:lm[8].x,y:lm[8].y,moved:false,ang:info.win.W.ang,bar:info.win.y<72,sy:0};}
+      else if(info&&info.p&&info.p.grab){if(grab)endGrab();startGrab(info.p.grab,H,ray.ray);}
       else if(info){activate(info);H.lock=keyOf(info);}}
-    else if(H.pinch&&pd>pOff){H.pinch=false;H.last=null;if(H.drag)endDrag(H);}
+    else if(H.pinch&&pd>pOff){H.pinch=false;H.last=null;if(H.drag)endDrag(H);if(grab&&grab.H===H)endGrab();}
+    if(grab&&grab.H===H)moveGrab(ray.ray,dt);else if(grab&&!grab.H&&H.pinch&&H.hold===0&&grab.t>.3)endGrab();
     if(H.pinch&&H.drag){const D=H.drag,dx=(camMirror?-1:1)*(lm[8].x-D.x),dy=lm[8].y-D.y;if(Math.hypot(dx,dy)>.03)D.moved=true;
       if(D.moved){if(D.bar){D.hit.W.ang=clamp(D.ang+dx*2.2,-2.4,2.4);placeWin(D.hit.W);}
         else{try{const doc=D.hit.W.iframe.contentDocument;(doc.scrollingElement||doc.body).scrollBy(0,-(dy-D.sy)*1600);D.sy=dy;}catch(e){}}}}
-    if(H.pinch){H.hold+=dt;if(H.empty&&!info&&!H.toggled&&H.hold>.8&&S.app!=='paint'&&S.app!=='blocks'){H.toggled=true;toggleMenu();}}
+    if(H.pinch){H.hold+=dt;if(H.empty&&!(info&&info.b)&&!H.toggled&&!grab&&H.hold>.7&&S.app!=='paint'&&S.app!=='blocks'){H.toggled=true;toggleMenu();}}
     // простое нажатие: навёл палец на кнопку и подержал
     const key=keyOf(info);if(key!==H.lock)H.lock=null;const need=info?.bal?.25:DWELL();
     if(S.dwellOn&&key&&!H.pinch&&ext&&key!==H.lock){if(key===H.dwellKey)H.dwell+=dt;else{H.dwellKey=key;H.dwell=0;}
@@ -1194,7 +1220,7 @@ function handsUpdate(hov,dt){if(!handsOn||(!hw&&!hl))return false;pumpHands();
     H.gestHold+=dt;const gNeed={palm:1.2,fist:.8,peace:.9}[H.gest];
     if(S.gestures&&!S.hands2&&gNeed&&!H.gestDone&&!info&&H.gestHold>gNeed){H.gestDone=true;gestureAction(H,H.gest);}
     if(S.gestures&&S.hands2&&!twoHands&&H.side==='L'&&H.gest==='palm'&&!H.gestDone&&!info&&H.gestHold>1.3&&S.app!=='blocks'){H.gestDone=true;toggleShade();}
-    H.jm.color.set(H.pinch?0x4d8dff:0xeaf4ff);H.bm.color.set(H.pinch?0x7fb2ff:0xbfe0ff);
+    if(S.handView==='quest'){H.jm.color.set(H.pinch?0x8fb8ff:0xf6f8fc);H.bm.color.set(H.pinch?0x6f9cf0:0xc9d2e0);}else{H.jm.color.set(H.pinch?0x4d8dff:0xeaf4ff);H.bm.color.set(H.pinch?0x7fb2ff:0xbfe0ff);}
     if(H.pinch&&!info&&S.app==='paint')stroke(H,ray.ray.at(H.depth,new V3()));
     if(S.app==='blocks')blocksHand(H,lm,ray.ray,dt);});
   twoHandGest(dt);return any;}
@@ -1203,8 +1229,7 @@ const TWO={palm:['Меню',.8],fist:['Назад',.8],peace:['Снимок эк
 function twoHandGest(dt){const A=handViz[0],B=handViz[1];
   if(!twoHands||!A.g.visible||!B.g.visible){twoG='';twoGT=0;spreadD=0;return;}
   // обе руки щипком: развёл — окна больше, свёл — меньше
-  if(A.pinch&&B.pinch&&A.lm&&B.lm&&!A.drag&&!B.drag&&S.app!=='blocks'){const d=Math.hypot(A.lm[8].x-B.lm[8].x,A.lm[8].y-B.lm[8].y);
-    if(!spreadD){spreadD=d;spreadS=S.scale;}else{const ns=Math.round(clamp(spreadS*d/spreadD,.7,1.7)*20)/20;if(ns!==S.scale){S.scale=ns;save();applySettings();}}}else if(spreadD){spreadD=0;toast('Размер окна: '+Math.round(S.scale*100)+'%');}
+  if(A.pinch&&B.pinch&&!A.drag&&!B.drag&&!grab){spreadD+=dt;if(spreadD>.5&&spreadD<1){spreadD=9;if(S.app==='blocks'){if(bState==='play')bToMenu('pause');else if(bState==='pause')bState='play';redrawAll();}else toggleMenu();}}else spreadD=0;
   const g=A.gest===B.gest&&TWO[A.gest]?A.gest:'';if(g!==twoG){twoG=g;twoGT=0;twoGDone=false;}if(!g)return;twoGT+=dt;
   if(!twoGDone&&twoGT>TWO[g][1]&&S.gestures){twoGDone=true;
     if(S.app==='blocks'){if(g==='palm'){if(bState==='play')bToMenu('pause');else if(bState==='pause')bState='play';redrawAll();}return;}
@@ -1429,7 +1454,7 @@ function blocksUpdate(dt){if(!bw.visible)return;bDay(dt);const play=bState==='pl
   bWater.position.set(Math.floor(bP.x),WATER+.88,Math.floor(bP.z));bWater.visible=bView==='in';bClouds.position.set(Math.floor(bP.x/64)*64,0,Math.floor(bP.z/64)*64);
   bClouds.children.forEach(c=>{c.position.x+=dt*1.2;if(c.position.x>96)c.position.x-=192;});
   streamT+=dt;if(streamT>.12){streamT=0;streamChunks();}
-  bMenuP.mesh.visible=!play&&menuOn;bMenuP.mesh.position.copy(win.mesh.position);bMenuP.mesh.scale.copy(win.mesh.scale).setScalar(Math.max(.9,win.mesh.scale.x));
+  bMenuP.mesh.visible=!play&&menuOn;bMenuP.mesh.position.copy(win.mesh.position);bMenuP.mesh.rotation.copy(win.mesh.rotation);bMenuP.mesh.scale.copy(win.mesh.scale).setScalar(Math.max(.9,win.mesh.scale.x));
   hud.mesh.visible=play&&menuOn;dock.mesh.visible=menuOn&&(bDock||!play);statusP.mesh.visible=dock.mesh.visible;
   $('bctl').hidden=!play||stereoOn||handsOn||!menuOn;bLeg.mesh.visible=play&&menuOn;{const lh=handsOn?(twoHands?2:1):0;if(lh!==bLeg.h){bLeg.h=lh;bLeg.draw();}}
   invT-=dt;invP.mesh.visible=play&&invT>0;if(invP.hover&&invT<1.5)invT=1.5;
@@ -1488,7 +1513,7 @@ function drawBMenu(g,p){const W=1320,H=840;rr(g,0,0,W,H,36);g.fillStyle='rgba(16
     B('pe','Управление: '+(bEasy?'простое':'полное'),W/2-320,y,640,80,()=>{bEasy=!bEasy;try{localStorage.setItem('nh_beasy',bEasy?'1':'0');}catch(e){}bLeg.h=-1;syncBctl();hud.draw();},bEasy,24);y+=96;
     B('pm','Сохранить и выйти в меню',W/2-320,y,640,80,()=>{bToMenu('title');},false,24);y+=96;
     B('pq','Выйти из Кубомира',W/2-320,y,640,80,()=>{closeApp();S.win=true;},false,24);}}
-const bMenuP=new Panel(2.2,1.4,1320,840,drawBMenu,1.5);bMenuP.mesh.visible=false;uiRoot.add(bMenuP.mesh);
+const bMenuP=new Panel(2.2,1.4,1320,840,drawBMenu,2);bMenuP.mesh.visible=false;uiRoot.add(bMenuP.mesh);
 /* ---- полное управление жестами ----
    кулак — идти (рука у края кадра — поворот), щипок большим+указательным — ломать (держишь — ломает дальше),
    щипок большим+средним — строить, V (два пальца) — прыжок, большой палец вверх — следующий блок, ладонь — стоп,
@@ -1559,7 +1584,7 @@ const clock=new THREE.Clock();let wk=1,demoTick=0,frames=0,fpsT=performance.now(
 function loop(){const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,xr=renderer.xr.isPresenting;
   if(!xr){if(gyro&&ori)gyroCam();else camera.rotation.set(pitch,yaw,0);}
   rig.updateMatrixWorld(true);
-  const tg=menuOn&&S.win&&!S.app?1:0;dock.mesh.visible=menuOn;wk+=(tg-wk)*Math.min(1,dt*10);win.mesh.visible=wk>.02;win.mesh.scale.setScalar((win.mesh.userData.k||1)*S.scale*(.94+.06*wk));win.mesh.material.opacity=wk;
+  const tg=menuOn&&S.win&&!S.app?1:0;dock.mesh.visible=menuOn;wk+=(tg-wk)*Math.min(1,dt*10);win.mesh.visible=wk>.02;grabP.mesh.visible=win.mesh.visible&&S.app!=='blocks'||(S.app==='blocks'&&bMenuP.mesh.visible);win.mesh.scale.setScalar((win.mesh.userData.k||1)*S.scale*(.94+.06*wk));win.mesh.material.opacity=wk;
   hud.mesh.visible=menuOn&&!!S.app;statusP.mesh.visible=menuOn;
   if(S.follow||S.app==='blocks'){const cy=camYaw();let d=cy-uiYawT;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)>.75)uiYawT=cy;}
   {let d=uiYawT-uiRoot.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));uiRoot.rotation.y+=d*Math.min(1,dt*4);}
@@ -1600,7 +1625,7 @@ function loop(){const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,xr=r
     else if(mouseIn&&!(down&&down.moved)){const info=castMouse();if(info?.b){hov.set(info.p,info.b.id);mouseBtn=true;}else if(info?.bal)mouseBtn=true;}}
   panels.forEach(p=>{const id=hov.get(p)||null;if(p.hover!==id){p.hover=id;p.draw();if(id)beep(1400,.025,.015);}});
   el.style.cursor=mouseBtn?'pointer':(down&&down.moved?'grabbing':'grab');
-  padUpdate();if(S.app==='blocks')blocksUpdate(dt);
+  padUpdate();grabUpdate(dt);if(S.app==='blocks')blocksUpdate(dt);
   if(stereoOn&&!xr)renderStereo();else renderer.render(scene,camera);
   if(shotReq)doShot();
   frames++;if(nowMs-fpsT>2000){fpsNow=Math.round(frames*1000/(nowMs-fpsT));frames=0;fpsT=nowMs;
