@@ -149,7 +149,8 @@ let yaw=0,pitch=-.1;
 let dynPR=0;
 function maxPR(){return S.perf==='speed'?1:S.perf==='quality'?2:(stereoOn?2:1.75);}
 function fitCam(){const a=innerWidth/innerHeight,mx=maxPR(),pr=Math.min(devicePixelRatio,S.perf==='auto'&&dynPR?Math.min(dynPR,mx):mx);renderer.setPixelRatio(pr);
-  if(stereoOn){camera.aspect=a/2;camera.fov=85;}else{camera.aspect=a;camera.fov=a<1?Math.min(100,70/a*.6):70;}camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);try{cssR.setSize(innerWidth,innerHeight);}catch(e){}}
+  if(stereoOn){camera.aspect=a/2;camera.fov=85;}else{camera.aspect=a;camera.fov=a<1?Math.min(100,70/a*.6):70;}camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);try{if(stereoOn){cssR.setSize(innerWidth/2,innerHeight);Object.assign(cssR.domElement.style,{width:'50%',overflow:'hidden'});cssR2.setSize(innerWidth/2,innerHeight);}
+    else{cssR.setSize(innerWidth,innerHeight);Object.assign(cssR.domElement.style,{width:'',overflow:''});}}catch(e){}}
 fitCam();addEventListener('resize',fitCam);
 
 const hemi=new THREE.HemisphereLight(0xffffff,0x445066,1.1);scene.add(hemi);
@@ -383,12 +384,17 @@ function openExternal(u){let w=null;try{w=window.open(u,'_blank');}catch(e){}if(
 const cssR=new CSS3DRenderer();cssR.setSize(innerWidth,innerHeight);
 Object.assign(cssR.domElement.style,{position:'fixed',inset:'0',zIndex:'3',pointerEvents:'none'});document.body.appendChild(cssR.domElement);
 const cssScene=new THREE.Scene();const wins={};
+/* второй слой окон — для правого глаза в режиме очков (окна сайтов видно в обоих глазах) */
+const cssR2=new CSS3DRenderer();cssR2.setSize(innerWidth/2,innerHeight);
+Object.assign(cssR2.domElement.style,{position:'fixed',left:'50%',top:'0',width:'50%',height:'100%',overflow:'hidden',zIndex:'3',pointerEvents:'none',display:'none'});document.body.appendChild(cssR2.domElement);
+const cssScene2=new THREE.Scene();
 const SLOTS={youtube:{a:1.0,w:1.9},browser:{a:-1.0,w:1.9},zololet:{a:0,w:2.2,d:2,y:1.78},cinema:{cine:true}};
 function makeWin(kind){const holder=document.createElement('div');holder.className='w3h';
   const el=document.createElement('div');el.className='w3';
   el.innerHTML='<div class="w3bar"><span class="w3t"></span><button data-a="rl" title="Обновить">↻</button><button data-a="ext" title="Открыть в браузере">↗</button><button data-a="max" title="На весь экран">⤢</button><button data-a="x" title="Закрыть">✕</button></div><iframe allow="autoplay; fullscreen; encrypted-media; picture-in-picture; gyroscope; accelerometer" allowfullscreen></iframe>';
   holder.appendChild(el);const obj=new CSS3DObject(holder);obj.visible=false;cssScene.add(obj);
-  const W={kind,holder,el,obj,iframe:el.querySelector('iframe'),max:false,url:'',ang:SLOTS[kind]?.a??.8,open:false,same:false};
+  const holder2=document.createElement('div');holder2.className='w3h';const el2=el.cloneNode(true);el2.style.pointerEvents='none';holder2.appendChild(el2);const obj2=new CSS3DObject(holder2);obj2.visible=false;cssScene2.add(obj2);
+  const W={kind,holder,el,obj,el2,obj2,iframe:el.querySelector('iframe'),iframe2:el2.querySelector('iframe'),max:false,big:false,url:'',ang:SLOTS[kind]?.a??.8,open:false,same:false};
   const bar=el.querySelector('.w3bar');
   bar.addEventListener('click',e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;unlockAudio();beep(660,.06);
     if(a==='x')closeWin(kind);else if(a==='max')toggleMax(W);else if(a==='ext')openExternal(W.url);else if(a==='rl'){if(W.same)loadWin(W,W.url,W.title,true);else W.iframe.src=W.url;}});
@@ -397,23 +403,24 @@ function makeWin(kind){const holder=document.createElement('div');holder.classNa
   bar.addEventListener('pointerup',()=>drag=null);bar.addEventListener('pointercancel',()=>drag=null);
   wins[kind]=W;return W;}
 function placeWin(W){const s=SLOTS[W.kind]||{a:.8,w:1.9};
-  if(s.cine){W.el.style.width='1280px';W.el.style.height='784px';W.obj.position.set(0,2.75,-6.4);W.obj.rotation.set(0,0,0);W.obj.scale.setScalar(7.2/1280);return;}
-  const d=s.d||2.15,a=W.ang;W.el.style.width='1280px';W.el.style.height='840px';
-  W.obj.position.set(Math.sin(a)*d,s.y||1.62,-Math.cos(a)*d);W.obj.rotation.set(0,-a,0);W.obj.scale.setScalar(s.w/1280);}
-function loadWin(W,url,title,force){W.url=url;W.title=title;W.el.querySelector('.w3t').textContent=title;
-  if(W.same&&W.html){if(force||W.iframe.dataset.u!==url){W.iframe.removeAttribute('src');W.iframe.srcdoc=W.html;W.iframe.dataset.u=url;}}
-  else if(force||W.iframe.dataset.u!==url){W.iframe.removeAttribute('srcdoc');W.iframe.src=url;W.iframe.dataset.u=url;}}
+  if(s.cine){W.el.style.width='1280px';W.el.style.height='784px';W.obj.position.set(0,2.75,-6.4);W.obj.rotation.set(0,0,0);W.obj.scale.setScalar(7.2/1280);}
+  else{const d=(s.d||2.15)*(W.big?.8:1),a=W.big?0:W.ang;W.el.style.width='1280px';W.el.style.height='840px';
+    W.obj.position.set(Math.sin(a)*d,W.big?1.62:(s.y||1.62),-Math.cos(a)*d);W.obj.rotation.set(0,-a,0);W.obj.scale.setScalar(s.w*(W.big?1.35:1)/1280);}
+  W.el2.style.width=W.el.style.width;W.el2.style.height=W.el.style.height;W.obj2.position.copy(W.obj.position);W.obj2.rotation.copy(W.obj.rotation);W.obj2.scale.copy(W.obj.scale);W.obj2.visible=W.obj.visible;}
+function loadWin(W,url,title,force){W.url=url;W.title=title;W.el.querySelector('.w3t').textContent=title;W.el2.querySelector('.w3t').textContent=title;
+  for(const f of [W.iframe,W.iframe2]){
+    if(W.same&&W.html){if(force||f.dataset.u!==url){f.removeAttribute('src');f.srcdoc=W.html;f.dataset.u=url;}}
+    else if(force||f.dataset.u!==url){f.removeAttribute('srcdoc');f.src=(f===W.iframe2&&!stereoOn)?'about:blank':url;f.dataset.u=f.src==='about:blank'?'':url;}}}
 function openWeb(kind,url,title){let host='';try{host=new URL(url).hostname;}catch(e){}
   if(EXT.test(host)){toast('Открываю '+title+'… Назад в лаунчер — кнопка «Назад» телефона');setTimeout(()=>{if(renderer.xr.isPresenting)renderer.xr.getSession()?.end();try{location.assign(url);}catch(e){location.href=url;}},500);return null;}
   if(renderer.xr.isPresenting){renderer.xr.getSession()?.end();}
-  if(stereoOn){webWasStereo=true;setStereo(false);toast('Окна сайтов видно без режима очков');}
   const W=wins[kind]||makeWin(kind);loadWin(W,url,title);W.obj.visible=true;W.open=true;placeWin(W);return W;}
-function closeWin(kind){const W=wins[kind];if(!W)return;if(W.max)toggleMax(W);W.obj.visible=false;W.open=false;
-  W.iframe.removeAttribute('srcdoc');W.iframe.src='about:blank';W.iframe.dataset.u='';W.same=false;W.html=null;padKeys(new Set());
+function closeWin(kind){const W=wins[kind];if(!W)return;if(W.max)toggleMax(W);W.big=false;W.obj.visible=W.obj2.visible=false;W.open=false;
+  for(const f of [W.iframe,W.iframe2]){f.removeAttribute('srcdoc');f.src='about:blank';f.dataset.u='';}W.same=false;W.html=null;padKeys(new Set());
   if(kind==='cinema'&&S.app==='cinema')cineScreen.visible=true;
   if(kind==='zololet'&&!S.app){S.win=true;}
   if(!Object.values(wins).some(w=>w.open)&&webWasStereo){webWasStereo=false;setStereo(true);}}
-function toggleMax(W){W.max=!W.max;
+function toggleMax(W){if(stereoOn&&!W.max){W.big=!W.big;placeWin(W);return;}W.max=!W.max;
   if(W.max){document.body.appendChild(W.el);W.el.classList.add('max');try{W.el.requestFullscreen?.().catch(()=>{});}catch(e){}}
   else{try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}catch(e){}W.el.classList.remove('max');W.holder.appendChild(W.el);placeWin(W);}}
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)Object.values(wins).forEach(W=>{if(W.max)toggleMax(W);});});
@@ -473,22 +480,26 @@ $('ext').onclick=()=>{try{parent.nhOpenExternal('https://www.youtube.com/watch?v
 search(${JSON.stringify(q||'Популярное')});
 <\/script></body></html>`;}
 function openYT(q,kind='youtube',title='YouTube'){
-  if(stereoOn){webWasStereo=true;setStereo(false);toast('Окна видно без режима очков');}
   const W=wins[kind]||makeWin(kind);W.same=true;W.html=ytAppHTML(q,title);loadWin(W,'yt:'+(q||'')+':'+Date.now(),title,true);
   W.url='https://www.youtube.com/'+(q?'results?search_query='+encodeURIComponent(q):'');W.obj.visible=true;W.open=true;placeWin(W);return W;}
 window.nhOpenExternal=u=>openExternal(u);
 /* руки внутри своих окон (YouTube, Зололет из репозитория): палец нажимает по странице в окне */
 const _wl=new V3();
-function winHit(r){let best=null;for(const W of Object.values(wins)){if(!W.open||W.max||!W.same)continue;
+function winHit(r){let best=null;for(const W of Object.values(wins)){if(!W.open||W.max)continue;
     const n=new V3(0,0,1).applyQuaternion(W.obj.getWorldQuaternion(_q)),p0=W.obj.getWorldPosition(new V3());
     const den=n.dot(r.direction);if(Math.abs(den)<1e-4)continue;const t=n.dot(p0.clone().sub(r.origin))/den;if(t<=0)continue;
     const pt=r.origin.clone().addScaledVector(r.direction,t);_wl.copy(pt);W.obj.worldToLocal(_wl);
     const w=W.el.offsetWidth||1280,h=W.el.offsetHeight||840,x=_wl.x+w/2,y=h/2-_wl.y;
     if(x<0||y<0||x>w||y>h)continue;if(!best||t<best.dist)best={W,x,y,dist:t,point:pt};}
   return best;}
-function winClick(hit){const bar=72;if(hit.y<bar)return;
-  let doc;try{doc=hit.W.iframe.contentDocument;}catch(e){return;}if(!doc)return;
-  const el=doc.elementFromPoint(hit.x,hit.y-bar);if(el){el.focus?.();el.click?.();beep(660,.06);}}
+function winClick(hit){const bar=72,W=hit.W;
+  if(hit.y<bar){for(const b of W.el.querySelectorAll('.w3bar button')){if(hit.x>=b.offsetLeft&&hit.x<=b.offsetLeft+b.offsetWidth){b.click();return;}}return;}
+  let any=false;for(const f of [W.iframe,W.iframe2]){let doc;try{doc=f.contentDocument;}catch(e){continue;}if(!doc)continue;
+    const el=doc.elementFromPoint(hit.x,hit.y-bar);if(el){el.focus?.();el.click?.();any=true;}}if(any)beep(660,.06);}
+/* синхронизация копии окна для правого глаза: звук только у одной, время видео и прокрутка совпадают */
+let twinT=0;function twinSync(){for(const W of Object.values(wins)){if(!W.open||!W.same)continue;let d1,d2;try{d1=W.iframe.contentDocument;d2=W.iframe2.contentDocument;}catch(e){continue;}if(!d1||!d2)continue;
+  const v1=d1.querySelector('video'),v2=d2.querySelector('video');if(v2){v2.muted=true;if(v1){if(Math.abs(v2.currentTime-v1.currentTime)>.3)try{v2.currentTime=v1.currentTime;}catch(e){}if(v1.paused&&!v2.paused)v2.pause();if(!v1.paused&&v2.paused)v2.play().catch(()=>{});}}
+  const s1=d1.scrollingElement,s2=d2.scrollingElement;if(s1&&s2&&Math.abs(s1.scrollTop-s2.scrollTop)>2)s2.scrollTop=s1.scrollTop;}}
 
 /* Зололет: если в репозитории есть копия игры, она грузится так, что ею можно управлять рукой */
 async function openZolo(){S.win=false;const W=wins.zololet||makeWin('zololet');W.same=false;W.html=null;
@@ -941,7 +952,7 @@ el.addEventListener('pointerdown',e=>{try{el.setPointerCapture(e.pointerId)}catc
 let topSwipe=null;
 el.addEventListener('pointermove',e=>{setMouse(e);if(topSwipe!=null&&e.clientY-topSwipe>70){topSwipe=null;down=null;toggleShade(true);return;}if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.hypot(dx,dy)>6)down.moved=true;
   if(!down.paint&&down.moved){yaw=down.yaw+dx*.004;if(!gyro)pitch=clamp(down.pitch+dy*.004,-1.2,1.2);}});
-el.addEventListener('pointerup',e=>{if(down&&!down.moved&&!down.paint){const inf=stereoOn?castGaze():castMouse();if(inf)activate(inf);else if(S.app==='blocks'){if(stereoOn)ray.setFromCamera(_center,camera);else ray.setFromCamera(mouse,camera);bAct(ray.ray,e.button===2?'build':null);}}mouseStroke.on=false;down=null;});
+el.addEventListener('pointerup',e=>{if(down&&!down.moved&&!down.paint){const inf=stereoOn?gazeWin(castGaze()):castMouse();if(inf)activate(inf);else if(S.app==='blocks'){if(stereoOn)ray.setFromCamera(_center,camera);else ray.setFromCamera(mouse,camera);bAct(ray.ray,e.button===2?'build':null);}}mouseStroke.on=false;down=null;});
 el.addEventListener('pointercancel',()=>{mouseStroke.on=false;down=null;});
 el.addEventListener('contextmenu',e=>{if(S.app==='blocks')e.preventDefault();});
 el.addEventListener('pointerleave',()=>{if(!down)mouseIn=false;});
@@ -977,8 +988,9 @@ retRing.position.z=retFill.position.z=-1;retRing.renderOrder=retFill.renderOrder
 const _center=new THREE.Vector2(0,0),_v2=new THREE.Vector2(),_v=new V3();
 function castGaze(){ray.setFromCamera(_center,camera);return hitInfo(ray.intersectObjects(targets(),false)[0]);}
 let gazeKey=null,gazeT=0;
-function gazeUpdate(dt,hov){const info=castGaze(),need=info?.bal?.45:1.2;
-  const key=info?.b?info.p.mesh.id+':'+info.b.id:info?.bal?'bal'+info.bal.id:null;
+function gazeWin(info){const h=ray.intersectObjects(targets(),false)[0];const wh=winHit(ray.ray);if(wh&&(!h||wh.dist<h.distance))return {win:wh};return info;}
+function gazeUpdate(dt,hov){const info=gazeWin(castGaze()),need=info?.bal?.45:1.2;
+  const key=info?.win?keyOf(info):info?.b?info.p.mesh.id+':'+info.b.id:info?.bal?'bal'+info.bal.id:null;
   if(info?.b)hov.set(info.p,info.b.id);
   if(key&&key===gazeKey){gazeT+=dt;if(gazeT>=need){activate(info);gazeT=-.7;}}else{gazeKey=key;gazeT=0;}
   retFill.scale.setScalar(key?Math.max(.001,clamp(gazeT/need,0,1)):.001);}
@@ -988,7 +1000,8 @@ async function setStereo(on){stereoOn=on;$('ui').classList.toggle('in',on);$('ex
     if(await startCam()){if(!camOn)setCam(true);if(!handsOn)await enableHands();}
     if(!handsOn){retRing.visible=retFill.visible=true;toast('Руки не включились — нажимай взглядом');}}
   else{try{if(document.fullscreenElement)await document.exitFullscreen();}catch(e){}}
-  fitCam();applyEnv();layout();}
+  fitCam();applyEnv();layout();
+  for(const W of Object.values(wins)){if(!W.open||W.same)continue;const u=stereoOn?W.url:'about:blank';if(W.iframe2.dataset.u!==(stereoOn?W.url:'')){W.iframe2.src=u;W.iframe2.dataset.u=stereoOn?W.url:'';}}}
 $('phone').addEventListener('click',()=>setStereo(true));
 $('exit').addEventListener('click',()=>setStereo(false));
 async function startCam(){if(camVideo)return true;
@@ -1440,7 +1453,9 @@ function loop(){const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,xr=r
   frames++;if(nowMs-fpsT>2000){fpsNow=Math.round(frames*1000/(nowMs-fpsT));frames=0;fpsT=nowMs;
     if(S.perf==='auto'&&!xr){const cur=renderer.getPixelRatio(),mx=Math.min(devicePixelRatio,maxPR());
       if(fpsNow<40&&cur>1){dynPR=Math.max(1,cur-.25);fitCam();}else if(fpsNow>57&&cur<mx){dynPR=Math.min(mx,cur+.25);fitCam();}}}
-  cssR.domElement.style.display=stereoOn||xr?'none':'';if(!stereoOn&&!xr)cssR.render(cssScene,camera);}
+  const anyWin=Object.values(wins).some(w=>w.open);cssR.domElement.style.display=xr?'none':'';cssR2.domElement.style.display=stereoOn&&!xr&&anyWin?'':'none';
+  if(!xr){if(stereoOn){if(anyWin){for(const c of [stereo.cameraL,stereo.cameraR])c.matrixWorldInverse.copy(c.matrixWorld).invert();cssR.render(cssScene,stereo.cameraL);cssR2.render(cssScene2,stereo.cameraR);
+      if(nowMs-twinT>400){twinT=nowMs;twinSync();}}}else cssR.render(cssScene,camera);}}
 
 applyEnv();applySettings();redrawAll();
 if(!localStorage.getItem('nh_v3')){try{localStorage.setItem('nh_v3','1');}catch(e){}
