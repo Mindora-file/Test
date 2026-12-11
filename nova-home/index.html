@@ -190,7 +190,8 @@ const parts=new THREE.Points(partGeo,new THREE.PointsMaterial({size:.09,map:new 
 
 let baseLight=1,dimT=1,dimV=1;
 function applyEnv(){const real=S.env==='real'&&(xrMode==='immersive-ar'||camOn),photo=S.env==='photo'&&photoTex;
-  scene.background=null;$('pt').hidden=!(real&&camOn&&!xrMode);$('pt2').style.display=stereoOn?'':'none';
+  const ptOn=real&&camOn&&!xrMode;/* в режиме очков камера рисуется в каждом глазу целиком (через 3D), иначе — обычным видео */
+  scene.background=ptOn&&stereoOn&&camTex?camTex:null;$('pt').hidden=!ptOn||stereoOn;$('pt2').style.display='none';
   world.visible=!real;sky.visible=!photo;photoSky.visible=!!photo;land.visible=!photo;
   let e=ENVS[S.env];if(!e||e.kind)e=ENVS.valley;
   skyMat.uniforms.top.value.set(e.top);skyMat.uniforms.bot.value.set(e.bot);groundMat.color.set(e.ground);mountMat.color.set(e.mount);treeMat.color.set(e.tree);
@@ -996,11 +997,12 @@ async function startCam(){if(camVideo)return true;
     catch(e1){if(e1&&(e1.name==='NotAllowedError'||e1.name==='SecurityError'))throw e1;st=await navigator.mediaDevices.getUserMedia({video:true,audio:false});}
     camVideo=document.createElement('video');camVideo.srcObject=st;camVideo.playsInline=true;camVideo.muted=true;await camVideo.play();
     camMirror=st.getVideoTracks()[0].getSettings().facingMode!=='environment';
-    ['pt1','pt2'].forEach(id=>{const v=$(id);v.srcObject=st;v.classList.toggle('m',camMirror);v.play().catch(()=>{});});fitCam();return true;}
+    ['pt1','pt2'].forEach(id=>{const v=$(id);v.srcObject=st;v.classList.toggle('m',camMirror);v.play().catch(()=>{});});
+    camTex=new THREE.VideoTexture(camVideo);camTex.colorSpace=THREE.SRGBColorSpace;camTex.wrapS=THREE.RepeatWrapping;fitCam();return true;}
   catch(e){toast(e&&e.name==='NotAllowedError'?'Камера запрещена — разреши её в настройках сайта':'Камера не открылась — открой ссылку Netlify в Chrome');return false;}}
 function fitBg(){if(!camVideo||!camVideo.videoWidth)return;const va=camVideo.videoWidth/camVideo.videoHeight,sa=stereoOn?innerWidth/2/innerHeight:innerWidth/innerHeight;
   if(sa>va){cov.rx=1;cov.ry=va/sa;}else{cov.rx=sa/va;cov.ry=1;}cov.ox=(1-cov.rx)/2;cov.oy=(1-cov.ry)/2;
-}
+  if(camTex){camTex.repeat.set(camMirror?-cov.rx:cov.rx,cov.ry);camTex.offset.set(camMirror?cov.ox+cov.rx:cov.ox,cov.oy);}}
 let envBeforeCam=null;
 function setCam(on){camOn=on;$('cam').classList.toggle('on',on);fitCam();
   if(on){envBeforeCam=S.env;S.env='real';}else if(S.env==='real')S.env=envBeforeCam&&envBeforeCam!=='real'?envBeforeCam:'valley';applyEnv();redrawAll();}
