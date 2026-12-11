@@ -121,12 +121,13 @@ const CATS=[['all','Все приложения'],['games','Игры'],['web','�
 const DEF_INST={youtube:1,browser:1,zololet:1,balloons:1,xo:1};
 const SDEF={env:'valley',h24:true,sound:true,parts:true,scale:1,height:0,inst:{...DEF_INST},
   follow:false,
-  /* руки */ hands2:false,predict:true,handView:'skel',handRay:true,pinchSens:2,dwell:.7,dwellOn:true,gestures:true,
+  /* руки */ hands2:true,noFeet:true,bigText:true,predict:true,handView:'skel',handRay:true,pinchSens:2,dwell:.7,dwellOn:true,gestures:true,
   /* экран и система */ perf:'auto',bright:1,vol:.8,dnd:false,night:false,ptDim:0,setTab:'screen',wx:0,notes:[],notif:[],seen:0};
 const PERSIST=Object.keys(SDEF);
 const S={view:'library',cat:'all',win:true,app:null,...JSON.parse(JSON.stringify(SDEF))};
 try{const L=JSON.parse(localStorage.getItem('novahome1')||'{}');for(const k of PERSIST)if(k in L)S[k]=L[k];}catch(e){}
 for(const k in APPS)if(APPS[k].sys)S.inst[k]=1;
+if(!localStorage.getItem('nh_v4')){S.hands2=true;S.bigText=true;if(S.scale<1.2)S.scale=1.2;try{localStorage.setItem('nh_v4','1');}catch(e){}}
 let saveT=0;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{const o={};for(const k of PERSIST)o[k]=S[k];
   try{localStorage.setItem('novahome1',JSON.stringify(o));}catch(e){if(S.notif.length>5){S.notif.length=5;save();}}},150);};
 const installing={};
@@ -202,7 +203,7 @@ function applyEnv(){const real=S.env==='real'&&(xrMode==='immersive-ar'||camOn),
 /* ---------- 2D-рисование панелей ---------- */
 const FONT='Inter,system-ui,sans-serif';
 function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
-function T(g,s,x,y,sz,col='#fff',wt=600,al='left'){g.font=`${wt} ${sz}px ${FONT}`;g.fillStyle=col;g.textAlign=al;g.textBaseline='middle';g.fillText(s,x,y);}
+function T(g,s,x,y,sz,col='#fff',wt=600,al='left'){if(S.bigText){sz=Math.round(sz*1.14);if(wt<600)wt=600;}g.font=`${wt} ${sz}px ${FONT}`;g.fillStyle=col;g.textAlign=al;g.textBaseline='middle';g.fillText(s,x,y);}
 function grad(g,x,y,w,h,a,b){const gr=g.createLinearGradient(x,y,x+w,y+h);gr.addColorStop(0,a);gr.addColorStop(1,b);return gr;}
 const panels=[];
 class Panel{
@@ -320,18 +321,29 @@ function vEnv(g,p){Object.entries(ENVS).forEach(([id,e],i)=>{const x=40+(i%4)*31
 function pickEnv(id){if(id==='real'&&xrMode!=='immersive-ar'&&!camOn){toast('Включи кнопку «Камера MR»');return;}
   if(id==='photo'&&(!photoImg||S.env==='photo')){$('photo').click();return;}
   S.env=id;applyEnv();save();}
-const SETTABS=[['screen','Экран'],['hands','Руки'],['sound','Звук'],['system','Система']];
+const SETTABS=[['screen','Экран'],['hands','Руки'],['gest','Жесты'],['sound','Звук'],['system','Система']];
+const GHELP={nova:[['Щипок любой рукой','нажать кнопку'],['Навести палец и подержать','нажать кнопку'],['Щипок и тянуть','листать страницу, двигать окно'],
+    ['Две ладони','открыть / закрыть меню'],['Два кулака','назад'],['Две «V» (два пальца)','снимок экрана'],['Щипок двумя руками, развести','окно больше / меньше'],['Левая ладонь (подержать)','шторка уведомлений']],
+  game:[['Левый кулак','идти туда, куда смотришь'],['Два кулака','шаг назад'],['Левый щипок','прыжок'],['Левая ладонь','инвентарь у запястья'],
+    ['Правый щипок коротко','поставить блок'],['Правый щипок держать','сломать блок'],['Правый палец вверх','следующий блок'],['Две ладони','пауза игры']]};
+let gTab='nova';
+function drawGestHelp(g,p){const x=290,w=990;
+  [['nova','В лаунчере'],['game','В Кубомире']].forEach(([id,l],i)=>btn(g,p,'gh'+id,l,x+i*250,118,236,62,()=>{gTab=id;},gTab===id,24));
+  T(g,S.hands2?'Держи жест ~1 секунду':'Включи «Две руки» в «Руки»',x+w,149,20,S.hands2?'#aab0bd':'#ffd54a',600,'right');
+  GHELP[gTab].forEach(([a,b],i)=>{const y=196+i*76;g.fillStyle=i%2?'rgba(255,255,255,.04)':'rgba(255,255,255,.08)';rr(g,x,y,w,68,18);g.fill();
+    T(g,a,x+24,y+34,26,'#9cc0ff',800);T(g,b,x+w-24,y+34,26,'#fff',700,'right');});}
 function vSet(g,p){SETTABS.forEach(([id,name],i)=>{const y=134+i*70,sel=S.setTab===id,h=p.b('st'+id,24,y,236,58,()=>{S.setTab=id;save();});
     if(sel||h){g.fillStyle=sel?'rgba(77,141,255,.22)':'rgba(255,255,255,.07)';rr(g,24,y,236,58,16);g.fill();}T(g,name,44,y+29,23,sel?'#9cc0ff':'#d6d9e0',sel?700:500);});
   T(g,'Nova Home 3.0',44,760,19,'#7d8494',600);T(g,'сделано с Claude',44,790,17,'#5d6475',500);
   const R={screen:[['t','h24','24-часовой формат времени'],['t','parts','Летающие огоньки'],['r','bright','Яркость панелей',.4,1.3],
-      ['s','scale','Размер окна',.7,1.3,.1,v=>Math.round(v*100)+'%'],['s','height','Высота окна',-3,3,1,v=>(v>0?'+':'')+v],['c','perf','Производительность',[['auto','Авто'],['quality','Качество'],['speed','Скорость']]],['t','follow','Меню следует за взглядом'],['a','center','Поставить меню перед глазами',recenter]],
-    hands:[['t','hands2','Отслеживать две руки'],['t','predict','Предсказание движения (меньше задержка)'],['c','handView','Вид рук',[['skel','Скелет'],['ghost','Призрак'],['cursor','Только курсор']]],['t','handRay','Луч от руки'],
+      ['t','bigText','Крупный и жирный текст (для VR Box)'],['s','scale','Размер окна',.7,1.7,.1,v=>Math.round(v*100)+'%'],['s','height','Высота окна',-3,3,1,v=>(v>0?'+':'')+v],['c','perf','Производительность',[['auto','Авто'],['quality','Качество'],['speed','Скорость']]],['t','follow','Меню следует за взглядом'],['a','center','Поставить меню перед глазами',recenter]],
+    hands:[['t','hands2','Две руки (жесты двумя руками)'],['t','noFeet','Не принимать ноги за руки'],['t','predict','Предсказание движения (меньше задержка)'],['c','handView','Вид рук',[['skel','Скелет'],['ghost','Призрак'],['cursor','Только курсор']]],['t','handRay','Луч от руки'],
       ['c','pinchSens','Чувствительность щипка',[[1,'Низкая'],[2,'Средняя'],[3,'Высокая']]],['t','dwellOn','Нажатие наведением пальца'],['s','dwell','Время наведения',.4,1.4,.1,v=>v.toFixed(1)+' с'],['t','gestures','Жесты (ладонь, кулак, два пальца)']],
     sound:[['t','sound','Звуки интерфейса'],['r','vol','Громкость',0,1],['a','test','Проверить звук',()=>{unlockAudio();beep(660,.15,.08);setTimeout(()=>beep(880,.15,.08),160);}]],
     system:[['t','dnd','Не беспокоить'],['t','night','Ночной свет'],['r','ptDim','Затемнение комнаты в MR',0,.8],['a','welcome','Показать подсказки',showHelp],
       ['a','reset','Сбросить установленные приложения',()=>{S.inst={...DEF_INST};for(const k in APPS)if(APPS[k].sys)S.inst[k]=1;toast('Приложения сброшены');}],['i','','']]}[S.setTab]||[];
-  const x=290,w=990;R.forEach((r,i)=>{const y=130+i*86;if(r[0]==='i'){T(g,'Трекер: '+(handsOn?(handMode==='поток'?'отдельный поток':'основной поток')+' · '+(handGPU?'видеочип':'процессор')+' · ИИ '+aiFps+' к/с · '+Math.round(aiMs)+' мс':'выключен'),x,y+36,20,'#aab0bd',500);
+  if(S.setTab==='gest'){drawGestHelp(g,p);return;}
+  const x=290,w=990;R.forEach((r,i)=>{const y=126+i*(R.length>8?79:86);if(r[0]==='i'){T(g,'Трекер: '+(handsOn?(handMode==='поток'?'отдельный поток':'основной поток')+' · '+(handGPU?'видеочип':'процессор')+' · ИИ '+aiFps+' к/с · '+Math.round(aiMs)+' мс':'выключен'),x,y+36,20,'#aab0bd',500);
       T(g,'Экран: '+fpsNow+' к/с · качество '+renderer.getPixelRatio().toFixed(2),x,y+70,20,'#aab0bd',500);return;}
     g.fillStyle='rgba(255,255,255,.05)';rr(g,x,y,w,74,20);g.fill();T(g,r[2],x+26,y+37,23,'#fff',600);
     if(r[0]==='t'){const k=r[1],on=S[k],hv=p.b('t'+k,x+w-160,y+6,140,62,()=>{S[k]=!S[k];save();applySettings();if(k==='hands2')sendOpt();});
@@ -843,7 +855,7 @@ function vMusic(g,p){const cur=music.list[music.i];
   btn(g,p,'madd','+ Добавить песни',640,480,300,64,()=>$('aud').click(),false,22);
   music.list.slice(0,4).forEach((s,i)=>{const y=564+i*58,on=i===music.i;btn(g,p,'ml'+i,'',640,y,640,50,()=>musicPlay(i),on);g.save();g.beginPath();g.rect(656,y,600,50);g.clip();T(g,(i+1)+'.  '+s.name,660,y+25,20,'#fff',600);g.restore();});}
 
-function layout(){const k=stereoOn?.78:1,y=1.55+S.height*.1;
+function layout(){const k=stereoOn?.78:1,y=1.55+S.height*.1+.7*(S.scale-1)*.9;/* большое окно растёт вверх, а не на нижнее меню */
   const up=stereoOn?.08:0;win.mesh.position.set(0,1.6+(y-1.6)*k+up,-2.1*k);
   statusP.mesh.position.set(0,1.6+(y+.7*S.scale+.1-1.6)*k+up,-2.1*k);statusP.mesh.scale.setScalar(S.scale);
   toastP.mesh.position.set(0,1.6+(y+.7*S.scale+.26-1.6)*k+up+(stereoOn?.04:0),-2.06*k);
@@ -1024,7 +1036,7 @@ function setCam(on){camOn=on;$('cam').classList.toggle('on',on);fitCam();
 $('cam').addEventListener('click',async()=>{unlockAudio();if(camOn)return setCam(false);if(await startCam())setCam(true);});
 /* ---- трекер рук 3.0: ИИ MediaPipe в отдельном потоке + уменьшенные кадры + предсказание движения + распознавание жестов ---- */
 const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14',MODEL='https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
-const HOPT=()=>({runningMode:'VIDEO',numHands:S.hands2?2:1,minHandDetectionConfidence:.55,minHandPresenceConfidence:.5,minTrackingConfidence:.5});
+const HOPT=()=>({runningMode:'VIDEO',numHands:S.hands2?2:1,minHandDetectionConfidence:S.noFeet?.68:.55,minHandPresenceConfidence:S.noFeet?.62:.5,minTrackingConfidence:.5});
 /* код потока: библиотека и загрузчик wasm вставляются прямо в него — так работает и внутри APK (адрес file://) */
 const WHEAD='self.exports={};self.module={exports:self.exports};\n';
 const WTAIL=`
@@ -1037,20 +1049,30 @@ self.onmessage=async e=>{const d=e.data;
       let gpu=true;try{hl=await mk('GPU');}catch(_){gpu=false;hl=await mk('CPU');}postMessage({type:'ready',gpu});}
     catch(err){postMessage({type:'error',msg:String(err&&err.message||err)});}}
   else if(d.type==='opt'){try{await hl.setOptions(d.opt);}catch(_){}}
-  else if(d.type==='frame'){const t0=performance.now();let lm=[];try{lm=hl.detectForVideo(d.bmp,d.t).landmarks;}catch(_){}try{d.bmp.close();}catch(_){}
-    postMessage({type:'res',lm,ms:performance.now()-t0});}};`;
-let hw=null,hl=null,hwBusy=false,hwSent=0,handLM=[],handStamp=0,handT=0,lastVT=-1,twoT=0,twoDone=false,handMode='',handGPU=false,aiMs=0,aiFps=0,aiCount=0,aiTick=0;
+  else if(d.type==='frame'){const t0=performance.now();let lm=[],sc=[];try{const R=hl.detectForVideo(d.bmp,d.t);lm=R.landmarks;sc=(R.handednesses||R.handedness||[]).map(h=>h&&h[0]?h[0].score:1);}catch(_){}try{d.bmp.close();}catch(_){}
+    postMessage({type:'res',lm,sc,ms:performance.now()-t0});}};`;
+let twoHands=false,twoG='',twoGT=0,twoGDone=false,spreadD=0,spreadS=1,hw=null,hl=null,hwBusy=false,hwSent=0,handLM=[],handStamp=0,handT=0,lastVT=-1,twoT=0,twoDone=false,handMode='',handGPU=false,aiMs=0,aiFps=0,aiCount=0,aiTick=0;
 const get=(u,t)=>fetch(u).then(r=>{if(!r.ok)throw new Error('load '+u);return t?r.text():r.arrayBuffer();});
 async function initWorker(){
   const [bundle,loader,wasm,model]=await Promise.all([get(MP+'/vision_bundle.cjs',1),get(MP+'/wasm/vision_wasm_internal.js',1),get(MP+'/wasm/vision_wasm_internal.wasm'),get(MODEL)]);
   return new Promise((res,rej)=>{
   try{hw=new Worker(URL.createObjectURL(new Blob([WHEAD,bundle,'\n;',loader,WTAIL],{type:'text/javascript'})));}catch(e){rej(e);return;}
   const to=setTimeout(()=>rej(new Error('timeout')),40000);
-  hw.onmessage=e=>{const d=e.data;if(d.type==='res'){gotHands(d.lm||[]);aiMs=aiMs*.8+(d.ms||0)*.2;hwBusy=false;}
+  hw.onmessage=e=>{const d=e.data;if(d.type==='res'){gotHands(d.lm||[],d.sc);aiMs=aiMs*.8+(d.ms||0)*.2;hwBusy=false;}
     else if(d.type==='ready'){handGPU=!!d.gpu;clearTimeout(to);res();}else if(d.type==='error'){clearTimeout(to);rej(new Error(d.msg));}};
   hw.onerror=e=>{clearTimeout(to);rej(new Error(e.message||'worker error'));};
   hw.postMessage({type:'init',wasm,model,opt:HOPT()},[wasm,model]);});}
-function gotHands(lm){if(lm.length>1&&Math.hypot(lm[0][0].x-lm[1][0].x,lm[0][0].y-lm[1][0].y)<.12&&Math.hypot(lm[0][9].x-lm[1][9].x,lm[0][9].y-lm[1][9].y)<.12)lm=[lm[0]];/* одна рука, найденная дважды */
+/* фильтр «не руки»: ноги, ступни и прочее. Проверяем уверенность ИИ, форму ладони, и не ищем руки, когда смотришь прямо в пол */
+const _gd=new V3();let feetCnt=0;
+function handShapeOK(h){const d=(a,b)=>Math.hypot(h[a].x-h[b].x,h[a].y-h[b].y);const pl=d(0,9)||1e-4,pw=d(5,17);
+  const r=pw/pl;if(r>1.8)return false;/* ладонь шире, чем длиннее — так у руки не бывает */
+  const fl=[d(5,8),d(9,12),d(13,16),d(17,20)].map(v=>v/pl),th=d(1,4)/pl;if(Math.max(...fl)>2.1||th>1.7)return false;/* пальцы слишком длинные */
+  if(d(5,9)/pl>1.1||d(9,13)/pl>1.1)return false;/* пальцы растопырены так, как у руки не бывает */
+  return true;}
+function gotHands(lm,sc){if(S.noFeet&&lm.length){camera.getWorldDirection(_gd);
+    if(_gd.y<-.8)lm=[];/* смотришь почти вертикально в пол — там только ноги */
+    else lm=lm.filter((h,i)=>(!sc||sc[i]==null||sc[i]>=.7)&&handShapeOK(h));
+    if(!lm.length)feetCnt++;}if(lm.length>1&&Math.hypot(lm[0][0].x-lm[1][0].x,lm[0][0].y-lm[1][0].y)<.12&&Math.hypot(lm[0][9].x-lm[1][9].x,lm[0][9].y-lm[1][9].y)<.12)lm=[lm[0]];/* одна рука, найденная дважды */
   const now=performance.now();if(lm.length){handLM=lm;handT=now;}else if(now-handT>220)handLM=[];/* короткие пропуски не мигают */
   handStamp++;aiCount++;}
 function sendOpt(){if(hw)hw.postMessage({type:'opt',opt:HOPT()});else if(hl)hl.setOptions(HOPT()).catch?.(()=>{});}
@@ -1061,7 +1083,7 @@ function sendFrame(){if(!handsOn||!camVideo||camVideo.readyState<2)return;
     const w=frameW(),h=Math.round(w*(camVideo.videoHeight||480)/(camVideo.videoWidth||640));
     (w?createImageBitmap(camVideo,{resizeWidth:w,resizeHeight:h,resizeQuality:'medium'}):createImageBitmap(camVideo)).catch(()=>createImageBitmap(camVideo))
       .then(b=>hw.postMessage({type:'frame',bmp:b,t:performance.now()},[b])).catch(()=>{hwBusy=false;});}
-  else if(hl){try{gotHands(hl.detectForVideo(camVideo,performance.now()).landmarks);}catch(e){}}}
+  else if(hl){try{const R=hl.detectForVideo(camVideo,performance.now());gotHands(R.landmarks,(R.handednesses||R.handedness||[]).map(h=>h&&h[0]?h[0].score:1));}catch(e){}}}
 let rvfcOn=false;
 function startRVFC(){if(rvfcOn||!camVideo||!camVideo.requestVideoFrameCallback)return;rvfcOn=true;
   const cb=()=>{if(!handsOn){rvfcOn=false;return;}sendFrame();camVideo.requestVideoFrameCallback(cb);};camVideo.requestVideoFrameCallback(cb);}
@@ -1117,6 +1139,11 @@ const DWELL=()=>S.dwell;
 function handsUpdate(hov,dt){if(!handsOn||(!hw&&!hl))return false;pumpHands();
   if(performance.now()-aiTick>1000){aiFps=aiCount;aiCount=0;aiTick=performance.now();}
   const hands=matchHands(handLM);let any=false;camera.getWorldPosition(_o);const now=performance.now();
+  /* какая рука левая, какая правая — по положению в кадре */
+  const us=hands.map(h=>h?(camMirror?1-h[0].x:h[0].x):null);
+  if(us[0]!=null&&us[1]!=null){handViz[0].side=us[0]<=us[1]?'L':'R';handViz[1].side=us[0]<=us[1]?'R':'L';}
+  else hands.forEach((h,i)=>{if(h)handViz[i].side=us[i]<.5?'L':'R';});
+  twoHands=!!(hands[0]&&hands[1]&&S.hands2);
   const ndc=p=>{const u=camMirror?1-p.x:p.x;return [((u-cov.ox)/cov.rx)*2-1,-(((p.y-cov.oy)/cov.ry)*2-1)];};
   const [pOn,pOff]=PINCH[S.pinchSens]||PINCH[2];
   handViz.forEach((H,i)=>{const raw=hands[i];
@@ -1165,12 +1192,23 @@ function handsUpdate(hov,dt){if(!handsOn||(!hw&&!hl))return false;pumpHands();
     if(H.gestT>.15&&H.gest!==H.gestNew){H.gest=H.gestNew;H.gestHold=0;H.gestDone=false;H.gw={x:lm[0].x,y:lm[0].y};}
     if(H.gw&&Math.hypot(lm[0].x-H.gw.x,lm[0].y-H.gw.y)>.05){H.gestHold=0;H.gw={x:lm[0].x,y:lm[0].y};}/* жест считается, только если рука неподвижна */
     H.gestHold+=dt;const gNeed={palm:1.2,fist:.8,peace:.9}[H.gest];
-    if(S.gestures&&gNeed&&!H.gestDone&&!info&&H.gestHold>gNeed){H.gestDone=true;gestureAction(H,H.gest);}
+    if(S.gestures&&!S.hands2&&gNeed&&!H.gestDone&&!info&&H.gestHold>gNeed){H.gestDone=true;gestureAction(H,H.gest);}
+    if(S.gestures&&S.hands2&&!twoHands&&H.side==='L'&&H.gest==='palm'&&!H.gestDone&&!info&&H.gestHold>1.3&&S.app!=='blocks'){H.gestDone=true;toggleShade();}
     H.jm.color.set(H.pinch?0x4d8dff:0xeaf4ff);H.bm.color.set(H.pinch?0x7fb2ff:0xbfe0ff);
     if(H.pinch&&!info&&S.app==='paint')stroke(H,ray.ray.at(H.depth,new V3()));
     if(S.app==='blocks')blocksHand(H,lm,ray.ray,dt);});
-  if(handViz[0].pinch&&handViz[1].pinch&&handViz[0].g.visible&&handViz[1].g.visible){twoT+=dt;if(twoT>.6&&!twoDone){twoDone=true;toggleMenu();}}else{twoT=0;twoDone=false;}
-  return any;}
+  twoHandGest(dt);return any;}
+/* жесты двумя руками */
+const TWO={palm:['Меню',.8],fist:['Назад',.8],peace:['Снимок экрана',.9]};
+function twoHandGest(dt){const A=handViz[0],B=handViz[1];
+  if(!twoHands||!A.g.visible||!B.g.visible){twoG='';twoGT=0;spreadD=0;return;}
+  // обе руки щипком: развёл — окна больше, свёл — меньше
+  if(A.pinch&&B.pinch&&A.lm&&B.lm&&!A.drag&&!B.drag&&S.app!=='blocks'){const d=Math.hypot(A.lm[8].x-B.lm[8].x,A.lm[8].y-B.lm[8].y);
+    if(!spreadD){spreadD=d;spreadS=S.scale;}else{const ns=Math.round(clamp(spreadS*d/spreadD,.7,1.7)*20)/20;if(ns!==S.scale){S.scale=ns;save();applySettings();}}}else if(spreadD){spreadD=0;toast('Размер окна: '+Math.round(S.scale*100)+'%');}
+  const g=A.gest===B.gest&&TWO[A.gest]?A.gest:'';if(g!==twoG){twoG=g;twoGT=0;twoGDone=false;}if(!g)return;twoGT+=dt;
+  if(!twoGDone&&twoGT>TWO[g][1]&&S.gestures){twoGDone=true;
+    if(S.app==='blocks'){if(g==='palm'){if(bState==='play')bToMenu('pause');else if(bState==='pause')bState='play';redrawAll();}return;}
+    if(g==='palm')toggleMenu();else if(g==='fist')goBack();else if(g==='peace')takeShot();}}
 function endDrag(H){const D=H.drag;H.drag=null;if(D&&!D.moved)winClick(D.hit);}
 function keyOf(info){return info?.win?'w'+info.win.W.kind+Math.round(info.win.x/70)+'_'+Math.round(info.win.y/70):info?.b?info.p.mesh.id+':'+info.b.id:info?.bal?'bal'+info.bal.id:null;}
 function toggleMenu(){menuOn=!menuOn;if(menuOn&&!S.app)S.win=true;beep(menuOn?880:440,.1);toast(menuOn?'Меню открыто':'Меню скрыто — зажми пальцы, чтобы открыть');redrawAll();}
@@ -1393,7 +1431,7 @@ function blocksUpdate(dt){if(!bw.visible)return;bDay(dt);const play=bState==='pl
   streamT+=dt;if(streamT>.12){streamT=0;streamChunks();}
   bMenuP.mesh.visible=!play&&menuOn;bMenuP.mesh.position.copy(win.mesh.position);bMenuP.mesh.scale.copy(win.mesh.scale).setScalar(Math.max(.9,win.mesh.scale.x));
   hud.mesh.visible=play&&menuOn;dock.mesh.visible=menuOn&&(bDock||!play);statusP.mesh.visible=dock.mesh.visible;
-  $('bctl').hidden=!play||stereoOn||handsOn||!menuOn;bLeg.mesh.visible=play&&menuOn;if((handsOn?1:0)!==bLeg.h){bLeg.h=handsOn?1:0;bLeg.draw();}
+  $('bctl').hidden=!play||stereoOn||handsOn||!menuOn;bLeg.mesh.visible=play&&menuOn;{const lh=handsOn?(twoHands?2:1):0;if(lh!==bLeg.h){bLeg.h=lh;bLeg.draw();}}
   invT-=dt;invP.mesh.visible=play&&invT>0;if(invP.hover&&invT<1.5)invT=1.5;
   for(const p of bParts){if(p.life<=0)continue;p.life-=dt;p.v.y-=12*dt;p.m.position.addScaledVector(p.v,dt);p.m.scale.setScalar(Math.max(.01,p.life/.7));if(p.life<=0)p.m.visible=false;}
   if(!play){bHi.visible=false;return;}
@@ -1455,7 +1493,18 @@ const bMenuP=new Panel(2.2,1.4,1320,840,drawBMenu,1.5);bMenuP.mesh.visible=false
    кулак — идти (рука у края кадра — поворот), щипок большим+указательным — ломать (держишь — ломает дальше),
    щипок большим+средним — строить, V (два пальца) — прыжок, большой палец вверх — следующий блок, ладонь — стоп,
    «пистолет» (большой и указательный в стороны) — назад шагом */
-function blocksHand(H,lm,r,dt){if(bState!=='play')return;bAim(r);const sz=_dd(lm[0],lm[9])||.1;
+function blocksHand(H,lm,r,dt){if(bState!=='play')return;if(!twoHands)bAim(r);const sz=_dd(lm[0],lm[9])||.1;
+  if(twoHands){// две руки: левая — ходьба и прыжок, правая — блоки
+    if(H.side==='L'){if(H.gest==='fist'&&H.gestHold>.12&&handViz.find(o=>o!==H).gest!=='fist')handWalk=true;
+      if(H.gest==='fist'&&handViz.find(o=>o!==H).gest==='fist'&&H.gestHold>.2)handBack=true;
+      if(H.pinch&&!H.bJ){H.bJ=true;bJump();}if(!H.pinch)H.bJ=false;
+      if(H.gest==='palm'&&H.gestHold>.25&&handViz.find(o=>o!==H).gest!=='palm'){_pv.copy(_hp[9]).lerp(camera.getWorldPosition(_o),.08);_pv.y+=.09;showInv(_pv);}
+      return;}
+    bAim(r);
+    if(H.pinch&&H.empty){H.bHold=(H.bHold||0)+dt;H.bOn=true;if(H.bHold>.38){H.bHold=0;H.bBr=true;bAct(r,'break');}}
+    else{if(H.bOn&&!H.bBr)bAct(r,'build');H.bOn=false;H.bBr=false;H.bHold=0;}
+    if(H.gest==='thumb'&&H.gestHold>.45&&(!H.bTt||performance.now()-H.bTt>900)){H.bTt=performance.now();const bt=barTypes();if(bt.length){selBlock(bt[(bt.indexOf(bSelT)+1)%bt.length]);toast('Блок: '+BNAME[bSelT]);}}
+    return;}
   if(bEasy){// простое управление: 3 жеста
     if(H.pinch&&H.empty){H.bHold=(H.bHold||0)+dt;H.bOn=true;if(H.bHold>.38){H.bHold=0;H.bBr=true;bAct(r,'break');}}
     else{if(H.bOn&&!H.bBr&&!(H.bRel>0))bAct(r,'build');if(H.bOn)H.bRel=.15;H.bOn=false;H.bBr=false;H.bHold=0;}
@@ -1483,8 +1532,8 @@ function toggleFly(){if(survival()){toast('В выживании полёт вы
 /* подсказка по жестам над панелью игры */
 const bLeg=new Panel(1.5,.2,900,120,(g,p)=>{rr(g,0,0,900,120,30);g.fillStyle='rgba(20,22,28,.88)';g.fill();
   if(!handsOn){T(g,bEasy?'Коротко нажми — поставить блок · держи — сломать':'Включи «Руки» в шторке — играй жестами без джойстика',450,60,bEasy?24:26,'#fff',700,'center');return;}
-  const L=bEasy?[['Кулак','идти (прыгает сам)'],['Щипок коротко','поставить'],['Щипок держать','сломать'],['Ладонь','инвентарь']]:[['Кулак','идти'],['Щипок','ломать'],['Большой+средний','строить'],['V','прыжок'],['Палец вверх','блок'],['«Пистолет»','назад']];
-  const cw=bEasy?217:146;L.forEach(([a,b],i)=>{const x=16+i*cw;g.fillStyle='rgba(255,255,255,.07)';rr(g,x,14,cw-8,92,18);g.fill();T(g,a,x+cw/2-4,44,a.length>14?15:18,'#9cc0ff',700,'center');T(g,b,x+cw/2-4,80,b.length>14?17:20,'#fff',600,'center');});},2);
+  const L=twoHands?[['Левый кулак','идти'],['Левый щипок','прыжок'],['Левая ладонь','инвентарь'],['Правый щипок','поставить / держи — сломать']]:bEasy?[['Кулак','идти (прыгает сам)'],['Щипок коротко','поставить'],['Щипок держать','сломать'],['Ладонь','инвентарь']]:[['Кулак','идти'],['Щипок','ломать'],['Большой+средний','строить'],['V','прыжок'],['Палец вверх','блок'],['«Пистолет»','назад']];
+  const cw=(bEasy||twoHands)?217:146;L.forEach(([a,b],i)=>{const x=16+i*cw;g.fillStyle='rgba(255,255,255,.07)';rr(g,x,14,cw-8,92,18);g.fill();T(g,a,x+cw/2-4,44,a.length>14?15:18,'#9cc0ff',700,'center');T(g,b,x+cw/2-4,80,b.length>14?17:20,'#fff',600,'center');});},2);
 bLeg.mesh.visible=false;bLeg.h=-1;uiRoot.add(bLeg.mesh);bLeg.mesh.position.set(0,1.47,-1.66);bLeg.mesh.rotation.x=-.1;
 /* кнопки и джойстик на экране телефона — если руки выключены */
 {const joy=$('bjoy'),knob=$('bknob');let jid=null;const setK=(x,y)=>{knob.style.transform=`translate(${x*45}px,${y*45}px)`;bIn.joy.x=x;bIn.joy.y=y;};
