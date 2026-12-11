@@ -148,7 +148,7 @@ const rig=new THREE.Group();scene.add(rig);rig.add(camera);camera.position.set(0
 let yaw=0,pitch=-.1;
 let dynPR=0;
 function maxPR(){return S.perf==='speed'?1:S.perf==='quality'?2:(stereoOn?2:1.75);}
-function fitCam(){const a=innerWidth/innerHeight,mx=maxPR(),pr=Math.min(devicePixelRatio,S.perf==='auto'&&dynPR?Math.min(dynPR,mx):mx);renderer.setPixelRatio(pr);
+function fitCam(){const a=innerWidth/innerHeight,mx=maxPR(),pr=Math.min(devicePixelRatio,S.perf==='auto'&&dynPR?Math.max(Math.min(1.5,mx),Math.min(dynPR,mx)):mx);renderer.setPixelRatio(pr);
   if(stereoOn){camera.aspect=a/2;camera.fov=85;}else{camera.aspect=a;camera.fov=a<1?Math.min(100,70/a*.6):70;}camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);try{if(stereoOn){cssR.setSize(innerWidth/2,innerHeight);Object.assign(cssR.domElement.style,{width:'50%',overflow:'hidden'});cssR2.setSize(innerWidth/2,innerHeight);}
     else{cssR.setSize(innerWidth,innerHeight);Object.assign(cssR.domElement.style,{width:'',overflow:''});}}catch(e){}}
 fitCam();addEventListener('resize',fitCam);
@@ -206,12 +206,12 @@ function T(g,s,x,y,sz,col='#fff',wt=600,al='left'){g.font=`${wt} ${sz}px ${FONT}
 function grad(g,x,y,w,h,a,b){const gr=g.createLinearGradient(x,y,x+w,y+h);gr.addColorStop(0,a);gr.addColorStop(1,b);return gr;}
 const panels=[];
 class Panel{
-  constructor(w,h,pw,ph,fn){Object.assign(this,{pw,ph,fn,btns:[],hover:null});
-    this.c=document.createElement('canvas');this.c.width=pw;this.c.height=ph;this.g=this.c.getContext('2d');
+  constructor(w,h,pw,ph,fn,k=1){Object.assign(this,{pw,ph,fn,k,btns:[],hover:null});/* k — запас чёткости: холст рисуется в k раз крупнее */
+    this.c=document.createElement('canvas');this.c.width=pw*k;this.c.height=ph*k;this.g=this.c.getContext('2d');
     this.tex=new THREE.CanvasTexture(this.c);this.tex.colorSpace=THREE.SRGBColorSpace;this.tex.anisotropy=renderer.capabilities.getMaxAnisotropy();
     this.mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:this.tex,transparent:true,fog:false}));
     this.mesh.userData.panel=this;scene.add(this.mesh);panels.push(this);}
-  draw(){this.btns=[];this.g.clearRect(0,0,this.pw,this.ph);this.fn(this.g,this);this.tex.needsUpdate=true;}
+  draw(){this.btns=[];this.g.setTransform(this.k,0,0,this.k,0,0);this.g.clearRect(0,0,this.pw,this.ph);this.fn(this.g,this);this.tex.needsUpdate=true;}
   b(id,x,y,w,h,fn){this.btns.push({id,x,y,w,h,fn});return this.hover===id;}
   at(uv){const x=uv.x*this.pw,y=(1-uv.y)*this.ph;this.lx=x;this.ly=y;for(let i=this.btns.length-1;i>=0;i--){const b=this.btns[i];if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h){b.hx=x-b.x;b.hy=y-b.y;return b;}}return null;}
 }
@@ -612,12 +612,12 @@ function drawHud(g,p){if(!S.app)return;rr(g,0,0,900,130,40);g.fillStyle='#16181e
     g.fillStyle=PCOL[pcol];g.beginPath();g.arc(598,65,Math.max(3,psize*700),0,7);g.fill();
     b('clr','Очистить',634,140,()=>{paintMesh.count=0;});b('exit','Выход',786,100,exit);}}
 
-const win=new Panel(2.2,1.4,1320,840,drawWin);
-const dock=new Panel(2.13,.2,1280,120,drawDock);dock.mesh.position.set(0,.98,-1.45);dock.mesh.rotation.x=-.42;
-const toastP=new Panel(1.27,.167,760,100,drawToast);toastP.mesh.visible=false;
-const hud=new Panel(1.5,.217,900,130,drawHud);hud.mesh.position.set(0,1.28,-1.62);hud.mesh.rotation.x=-.25;hud.mesh.visible=false;
-const statusP=new Panel(2.2,.11,1320,66,drawStatus);
-const shadeP=new Panel(2.2,1.161,1440,760,drawShade);shadeP.mesh.visible=false;shadeP.mesh.renderOrder=5;
+const win=new Panel(2.2,1.4,1320,840,drawWin,1.5);
+const dock=new Panel(2.13,.2,1280,120,drawDock,2);dock.mesh.position.set(0,.98,-1.45);dock.mesh.rotation.x=-.42;
+const toastP=new Panel(1.27,.167,760,100,drawToast,2);toastP.mesh.visible=false;
+const hud=new Panel(1.5,.217,900,130,drawHud,2);hud.mesh.position.set(0,1.28,-1.62);hud.mesh.rotation.x=-.25;hud.mesh.visible=false;
+const statusP=new Panel(2.2,.11,1320,66,drawStatus,2);
+const shadeP=new Panel(2.2,1.161,1440,760,drawShade,1.5);shadeP.mesh.visible=false;shadeP.mesh.renderOrder=5;
 /* весь интерфейс в одной группе: его можно повернуть к взгляду («центрировать») или пустить следовать за головой, как на Quest */
 const uiRoot=new THREE.Group();scene.add(uiRoot);[win,dock,toastP,hud,statusP,shadeP].forEach(p=>uiRoot.add(p.mesh));
 const _cd=new V3();function camYaw(){camera.getWorldDirection(_cd);return Math.atan2(-_cd.x,-_cd.z);}
@@ -1218,7 +1218,7 @@ if(navigator.getBattery)navigator.getBattery().then(b=>{bat=b;b.addEventListener
 setInterval(()=>dock.draw(),10000);
 
 /* ================= Кубомир 2.0: открытый мир из блоков, управление жестами ================= */
-const CHK=16,BH=48,WATER=11,RDIST=3;
+const CHK=16,BH=48,WATER=11,RDIST=3;let bDist=3;
 const BNAME={1:'Трава',2:'Земля',3:'Камень',4:'Бревно',5:'Листва',6:'Песок',7:'Доски',8:'Стекло',9:'Кирпич',10:'Булыжник',11:'Снег'};
 const BTILE={1:[0,1,2],2:[2,2,2],3:[3,3,3],4:[5,4,5],5:[6,6,6],6:[7,7,7],7:[8,8,8],8:[9,9,9],9:[10,10,10],10:[11,11,11],11:[12,13,2]};
 const BCOL={1:'#5fae3a',2:'#8a5a32',3:'#8a8f96',4:'#6b4a2b',5:'#3f8a2c',6:'#e3d39a',7:'#b88a4e',8:'#cfefff',9:'#a8432f',10:'#7d8187',11:'#f2f6fb'};
@@ -1284,7 +1284,7 @@ function buildChunk(c){const pos=[],nor=[],uv=[],col=[],ind=[];let vi=0;const ox
   geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.setIndex(ind);geo.computeBoundingSphere();
   c.mesh=new THREE.Mesh(geo,bMat);bw.add(c.mesh);c.dirty=false;}
 /* подгрузка: ближние куски строятся первыми, не больше двух за кадр — чтобы не было рывков */
-function streamChunks(force){const pcx=Math.floor(bP.x/CHK),pcz=Math.floor(bP.z/CHK),R=bView==='in'?RDIST:1;let built=0;const want=[];
+function streamChunks(force){const pcx=Math.floor(bP.x/CHK),pcz=Math.floor(bP.z/CHK),R=bView==='in'?bDist:1;let built=0;const want=[];
   for(let dz=-R;dz<=R;dz++)for(let dx=-R;dx<=R;dx++)want.push([dx*dx+dz*dz,pcx+dx,pcz+dz]);want.sort((a,b)=>a[0]-b[0]);
   for(const [,cx,cz] of want){const c=chunkData(cx,cz);if(c.dirty||!c.mesh){buildChunk(c);if(++built>=(force?99:2))break;}}
   for(const c of bChunks.values()){const far=Math.max(Math.abs(c.cx-pcx),Math.abs(c.cz-pcz));
@@ -1347,7 +1347,7 @@ function bDay(dt){bTime=(bTime+dt/600)%1;const sunH=Math.sin(bTime*Math.PI*2);co
 function uiOnTop(on){uiRoot.children.forEach(m=>{m.material.depthTest=!on;m.renderOrder=on?10:(m===shadeP.mesh?5:0);});handViz.forEach(H=>{H.joints.renderOrder=H.bones.renderOrder=on?20:0;H.jm.depthTest=H.bm.depthTest=!on;});}
 function startBlocks(){if(!bInit)initBlocks();bw.visible=true;uiOnTop(true);setBView(bView);syncBctl();bWalk=false;bFly=false;
   notify('Кубомир',handsOn?'Кулак — идти, щипок — ломать, большой+средний — строить, V — прыжок':'Включи «Руки», чтобы играть жестами','games');}
-function stopBlocks(){bw.visible=false;$('bctl').hidden=true;bLeg.mesh.visible=false;uiOnTop(false);scene.background=null;bIn.keys.clear();bIn.joy.x=bIn.joy.y=0;bSave();applyEnv();}
+function stopBlocks(){S.app=null;bw.visible=false;world.visible=true;$('bctl').hidden=true;bLeg.mesh.visible=false;uiOnTop(false);scene.background=null;bIn.keys.clear();bIn.joy.x=bIn.joy.y=0;bSave();applyEnv();}
 function setBView(v){bView=v;if(v==='in'){bw.scale.setScalar(1);world.visible=false;hall.visible=false;scene.fog=bFog;}
   else{scene.background=null;applyEnv();const s=.022;bw.scale.setScalar(s);const cx=Math.floor(bP.x/CHK)*CHK+8,cz=Math.floor(bP.z/CHK)*CHK+8;bw.position.set(-cx*s,.72-12*s,-1.4-cz*s);}
   streamChunks(true);hud.draw();}
@@ -1381,7 +1381,7 @@ function blocksKey(e,down){const k=e.key.toLowerCase();if(['w','a','s','d',' ','
 const bLeg=new Panel(1.5,.2,900,120,(g,p)=>{rr(g,0,0,900,120,30);g.fillStyle='rgba(20,22,28,.88)';g.fill();
   if(!handsOn){T(g,'Включи «Руки» в шторке — играй жестами без джойстика',450,60,26,'#fff',700,'center');return;}
   const L=[['Кулак','идти'],['Щипок','ломать'],['Большой+средний','строить'],['V','прыжок'],['Палец вверх','блок'],['«Пистолет»','назад']];
-  L.forEach(([a,b],i)=>{const x=16+i*146;g.fillStyle='rgba(255,255,255,.07)';rr(g,x,14,138,92,18);g.fill();T(g,a,x+69,44,a.length>12?14:18,'#9cc0ff',700,'center');T(g,b,x+69,80,20,'#fff',600,'center');});});
+  L.forEach(([a,b],i)=>{const x=16+i*146;g.fillStyle='rgba(255,255,255,.07)';rr(g,x,14,138,92,18);g.fill();T(g,a,x+69,44,a.length>12?14:18,'#9cc0ff',700,'center');T(g,b,x+69,80,20,'#fff',600,'center');});},2);
 bLeg.mesh.visible=false;bLeg.h=-1;uiRoot.add(bLeg.mesh);bLeg.mesh.position.set(0,1.47,-1.66);bLeg.mesh.rotation.x=-.1;
 /* кнопки и джойстик на экране телефона — если руки выключены */
 {const joy=$('bjoy'),knob=$('bknob');let jid=null;const setK=(x,y)=>{knob.style.transform=`translate(${x*45}px,${y*45}px)`;bIn.joy.x=x;bIn.joy.y=y;};
@@ -1452,7 +1452,10 @@ function loop(){const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,xr=r
   if(shotReq)doShot();
   frames++;if(nowMs-fpsT>2000){fpsNow=Math.round(frames*1000/(nowMs-fpsT));frames=0;fpsT=nowMs;
     if(S.perf==='auto'&&!xr){const cur=renderer.getPixelRatio(),mx=Math.min(devicePixelRatio,maxPR());
-      if(fpsNow<40&&cur>1){dynPR=Math.max(1,cur-.25);fitCam();}else if(fpsNow>57&&cur<mx){dynPR=Math.min(mx,cur+.25);fitCam();}}}
+      const floor=Math.min(devicePixelRatio,1.5);/* ниже — текст мыльный, поэтому сначала уменьшаем дальность мира, а не чёткость */
+      if(S.app==='blocks'&&fpsNow<38&&bDist>2){bDist--;bFog.near=bDist*CHK-14;bFog.far=bDist*CHK+4;}
+      else if(fpsNow<32&&cur>floor){dynPR=Math.max(floor,cur-.25);fitCam();}else if(fpsNow>55&&cur<mx){dynPR=Math.min(mx,cur+.25);fitCam();}
+      else if(S.app==='blocks'&&fpsNow>55&&bDist<RDIST){bDist++;bFog.near=bDist*CHK-14;bFog.far=bDist*CHK+4;}}}
   const anyWin=Object.values(wins).some(w=>w.open);cssR.domElement.style.display=xr?'none':'';cssR2.domElement.style.display=stereoOn&&!xr&&anyWin?'':'none';
   if(!xr){if(stereoOn){if(anyWin){for(const c of [stereo.cameraL,stereo.cameraR])c.matrixWorldInverse.copy(c.matrixWorld).invert();cssR.render(cssScene,stereo.cameraL);cssR2.render(cssScene2,stereo.cameraR);
       if(nowMs-twinT>400){twinT=nowMs;twinSync();}}}else cssR.render(cssScene,camera);}}
