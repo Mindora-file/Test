@@ -121,13 +121,14 @@ const CATS=[['all','Все приложения'],['games','Игры'],['web','�
 const DEF_INST={youtube:1,browser:1,zololet:1,balloons:1,xo:1};
 const SDEF={env:'valley',h24:true,sound:true,parts:true,scale:1,height:0,inst:{...DEF_INST},
   follow:false,
-  /* руки */ hands2:false,noFeet:true,bigText:true,predict:true,handView:'quest',winA:0,winDY:0,handRay:true,pinchSens:2,dwell:.7,dwellOn:true,gestures:true,
+  /* руки */ hands2:true,noFeet:true,bigText:true,predict:true,handView:'quest',winA:0,winDY:0,handRay:true,pinchSens:2,dwell:.7,dwellOn:true,gestures:true,
   /* экран и система */ perf:'auto',bright:1,vol:.8,dnd:false,night:false,ptDim:0,setTab:'screen',wx:0,notes:[],notif:[],seen:0};
 const PERSIST=Object.keys(SDEF);
 const S={view:'library',cat:'all',win:true,app:null,...JSON.parse(JSON.stringify(SDEF))};
 try{const L=JSON.parse(localStorage.getItem('novahome1')||'{}');for(const k of PERSIST)if(k in L)S[k]=L[k];}catch(e){}
 for(const k in APPS)if(APPS[k].sys)S.inst[k]=1;
-if(!localStorage.getItem('nh_v5')){S.hands2=false;S.bigText=true;S.handView='quest';if(S.scale<1.2||S.scale>=1.3)S.scale=1.2;try{localStorage.setItem('nh_v4','1');localStorage.setItem('nh_v5','1');}catch(e){}}
+if(!localStorage.getItem('nh_v6')){S.hands2=true;try{localStorage.setItem('nh_v6','1');}catch(e){}}
+if(!localStorage.getItem('nh_v5')){S.bigText=true;S.handView='quest';if(S.scale<1.2||S.scale>=1.3)S.scale=1.2;try{localStorage.setItem('nh_v4','1');localStorage.setItem('nh_v5','1');}catch(e){}}
 let saveT=0;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{const o={};for(const k of PERSIST)o[k]=S[k];
   try{localStorage.setItem('novahome1',JSON.stringify(o));}catch(e){if(S.notif.length>5){S.notif.length=5;save();}}},150);};
 const installing={};
@@ -337,7 +338,7 @@ function vSet(g,p){SETTABS.forEach(([id,name],i)=>{const y=134+i*70,sel=S.setTab
   T(g,'Nova Home 3.0',44,760,19,'#7d8494',600);T(g,'сделано с Claude',44,790,17,'#5d6475',500);
   const R={screen:[['t','h24','24-часовой формат времени'],['t','parts','Летающие огоньки'],['r','bright','Яркость панелей',.4,1.3],
       ['t','bigText','Крупный и жирный текст (для VR Box)'],['s','scale','Размер окна',.7,1.7,.1,v=>Math.round(v*100)+'%'],['s','height','Высота окна',-3,3,1,v=>(v>0?'+':'')+v],['c','perf','Производительность',[['auto','Авто'],['quality','Качество'],['speed','Скорость']]],['t','follow','Меню следует за взглядом'],['a','center','Поставить меню перед глазами',recenter]],
-    hands:[['t','hands2','Две руки (медленнее, лучше на мощном телефоне)'],['t','noFeet','Не принимать ноги за руки'],['t','predict','Предсказание движения (меньше задержка)'],['c','handView','Вид рук',[['quest','Как в Quest'],['skel','Скелет'],['ghost','Призрак'],['cursor','Только курсор']]],['t','handRay','Луч от руки'],
+    hands:[['t','hands2','Две руки'],['t','noFeet','Не принимать ноги за руки'],['t','predict','Предсказание движения (меньше задержка)'],['c','handView','Вид рук',[['quest','Как в Quest'],['skel','Скелет'],['ghost','Призрак'],['cursor','Только курсор']]],['t','handRay','Луч от руки'],
       ['c','pinchSens','Чувствительность щипка',[[1,'Низкая'],[2,'Средняя'],[3,'Высокая']]],['t','dwellOn','Нажатие наведением пальца'],['s','dwell','Время наведения',.4,1.4,.1,v=>v.toFixed(1)+' с'],['t','gestures','Жесты (ладонь, кулак, два пальца)']],
     sound:[['t','sound','Звуки интерфейса'],['r','vol','Громкость',0,1],['a','test','Проверить звук',()=>{unlockAudio();beep(660,.15,.08);setTimeout(()=>beep(880,.15,.08),160);}]],
     system:[['t','dnd','Не беспокоить'],['t','night','Ночной свет'],['r','ptDim','Затемнение комнаты в MR',0,.8],['a','welcome','Показать подсказки',showHelp],
