@@ -121,7 +121,7 @@ const CATS=[['all','Все приложения'],['games','Игры'],['web','�
 const DEF_INST={youtube:1,browser:1,zololet:1,balloons:1,xo:1};
 const SDEF={env:'valley',h24:true,sound:true,parts:true,scale:1,height:0,inst:{...DEF_INST},
   follow:false,
-  /* руки */ twoHands:true,predict:true,handView:'skel',handRay:true,pinchSens:2,dwell:.7,dwellOn:true,gestures:true,
+  /* руки */ hands2:false,predict:true,handView:'skel',handRay:true,pinchSens:2,dwell:.7,dwellOn:true,gestures:true,
   /* экран и система */ perf:'auto',bright:1,vol:.8,dnd:false,night:false,ptDim:0,setTab:'screen',wx:0,notes:[],notif:[],seen:0};
 const PERSIST=Object.keys(SDEF);
 const S={view:'library',cat:'all',win:true,app:null,...JSON.parse(JSON.stringify(SDEF))};
@@ -324,7 +324,7 @@ function vSet(g,p){SETTABS.forEach(([id,name],i)=>{const y=134+i*70,sel=S.setTab
   T(g,'Nova Home 3.0',44,760,19,'#7d8494',600);T(g,'сделано с Claude',44,790,17,'#5d6475',500);
   const R={screen:[['t','h24','24-часовой формат времени'],['t','parts','Летающие огоньки'],['r','bright','Яркость панелей',.4,1.3],
       ['s','scale','Размер окна',.7,1.3,.1,v=>Math.round(v*100)+'%'],['s','height','Высота окна',-3,3,1,v=>(v>0?'+':'')+v],['c','perf','Производительность',[['auto','Авто'],['quality','Качество'],['speed','Скорость']]],['t','follow','Меню следует за взглядом'],['a','center','Поставить меню перед глазами',recenter]],
-    hands:[['t','twoHands','Отслеживать две руки'],['t','predict','Предсказание движения (меньше задержка)'],['c','handView','Вид рук',[['skel','Скелет'],['ghost','Призрак'],['cursor','Только курсор']]],['t','handRay','Луч от руки'],
+    hands:[['t','hands2','Отслеживать две руки'],['t','predict','Предсказание движения (меньше задержка)'],['c','handView','Вид рук',[['skel','Скелет'],['ghost','Призрак'],['cursor','Только курсор']]],['t','handRay','Луч от руки'],
       ['c','pinchSens','Чувствительность щипка',[[1,'Низкая'],[2,'Средняя'],[3,'Высокая']]],['t','dwellOn','Нажатие наведением пальца'],['s','dwell','Время наведения',.4,1.4,.1,v=>v.toFixed(1)+' с'],['t','gestures','Жесты (ладонь, кулак, два пальца)']],
     sound:[['t','sound','Звуки интерфейса'],['r','vol','Громкость',0,1],['a','test','Проверить звук',()=>{unlockAudio();beep(660,.15,.08);setTimeout(()=>beep(880,.15,.08),160);}]],
     system:[['t','dnd','Не беспокоить'],['t','night','Ночной свет'],['r','ptDim','Затемнение комнаты в MR',0,.8],['a','welcome','Показать подсказки',showHelp],
@@ -332,7 +332,7 @@ function vSet(g,p){SETTABS.forEach(([id,name],i)=>{const y=134+i*70,sel=S.setTab
   const x=290,w=990;R.forEach((r,i)=>{const y=130+i*86;if(r[0]==='i'){T(g,'Трекер: '+(handsOn?(handMode==='поток'?'отдельный поток':'основной поток')+' · '+(handGPU?'видеочип':'процессор')+' · ИИ '+aiFps+' к/с · '+Math.round(aiMs)+' мс':'выключен'),x,y+36,20,'#aab0bd',500);
       T(g,'Экран: '+fpsNow+' к/с · качество '+renderer.getPixelRatio().toFixed(2),x,y+70,20,'#aab0bd',500);return;}
     g.fillStyle='rgba(255,255,255,.05)';rr(g,x,y,w,74,20);g.fill();T(g,r[2],x+26,y+37,23,'#fff',600);
-    if(r[0]==='t'){const k=r[1],on=S[k],hv=p.b('t'+k,x+w-160,y+6,140,62,()=>{S[k]=!S[k];save();applySettings();if(k==='twoHands')sendOpt();});
+    if(r[0]==='t'){const k=r[1],on=S[k],hv=p.b('t'+k,x+w-160,y+6,140,62,()=>{S[k]=!S[k];save();applySettings();if(k==='hands2')sendOpt();});
       g.fillStyle=on?'#4d8dff':(hv?'rgba(255,255,255,.32)':'rgba(255,255,255,.2)');rr(g,x+w-130,y+17,90,40,20);g.fill();
       g.fillStyle='#fff';g.beginPath();g.arc(on?x+w-60:x+w-110,y+37,15,0,7);g.fill();}
     if(r[0]==='s'){const [,k,,mn,mx,st,fmt]=r,v=S[k];['−','+'].forEach((s2,j)=>btn(g,p,k+j,s2,x+w-(j?86:286),y+9,60,56,()=>{S[k]=Math.round(clamp(v+(j?st:-st),mn,mx)*10)/10;save();applySettings();},false,32));
@@ -1007,7 +1007,7 @@ function setCam(on){camOn=on;$('cam').classList.toggle('on',on);fitCam();
 $('cam').addEventListener('click',async()=>{unlockAudio();if(camOn)return setCam(false);if(await startCam())setCam(true);});
 /* ---- трекер рук 3.0: ИИ MediaPipe в отдельном потоке + уменьшенные кадры + предсказание движения + распознавание жестов ---- */
 const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14',MODEL='https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
-const HOPT=()=>({runningMode:'VIDEO',numHands:S.twoHands?2:1,minHandDetectionConfidence:.5,minHandPresenceConfidence:.45,minTrackingConfidence:.4});
+const HOPT=()=>({runningMode:'VIDEO',numHands:S.hands2?2:1,minHandDetectionConfidence:.55,minHandPresenceConfidence:.5,minTrackingConfidence:.5});
 /* код потока: библиотека и загрузчик wasm вставляются прямо в него — так работает и внутри APK (адрес file://) */
 const WHEAD='self.exports={};self.module={exports:self.exports};\n';
 const WTAIL=`
@@ -1033,14 +1033,16 @@ async function initWorker(){
     else if(d.type==='ready'){handGPU=!!d.gpu;clearTimeout(to);res();}else if(d.type==='error'){clearTimeout(to);rej(new Error(d.msg));}};
   hw.onerror=e=>{clearTimeout(to);rej(new Error(e.message||'worker error'));};
   hw.postMessage({type:'init',wasm,model,opt:HOPT()},[wasm,model]);});}
-function gotHands(lm){handLM=lm;handStamp++;handT=performance.now();aiCount++;}
+function gotHands(lm){if(lm.length>1&&Math.hypot(lm[0][0].x-lm[1][0].x,lm[0][0].y-lm[1][0].y)<.12&&Math.hypot(lm[0][9].x-lm[1][9].x,lm[0][9].y-lm[1][9].y)<.12)lm=[lm[0]];/* одна рука, найденная дважды */
+  const now=performance.now();if(lm.length){handLM=lm;handT=now;}else if(now-handT>220)handLM=[];/* короткие пропуски не мигают */
+  handStamp++;aiCount++;}
 function sendOpt(){if(hw)hw.postMessage({type:'opt',opt:HOPT()});else if(hl)hl.setOptions(HOPT()).catch?.(()=>{});}
 /* кадр отправляется в ИИ сразу, как камера его выдала (а не по кадрам экрана), и в уменьшенном виде — так быстрее */
-function frameW(){return S.perf==='speed'?256:S.perf==='quality'?480:352;}
+function frameW(){return S.perf==='speed'?320:0;}
 function sendFrame(){if(!handsOn||!camVideo||camVideo.readyState<2)return;
-  if(hw){const now=performance.now();if(hwBusy&&now-hwSent<1200)return;if(!handLM.length&&now-hwSent<(S.perf==='speed'?160:90))return;/* рук нет — ищем реже, экономим батарею */hwBusy=true;hwSent=now;
+  if(hw){const now=performance.now();if(hwBusy&&now-hwSent<1200)return;if(S.perf==='speed'&&!handLM.length&&now-hwSent<120)return;/* рук нет — ищем реже, экономим батарею */hwBusy=true;hwSent=now;
     const w=frameW(),h=Math.round(w*(camVideo.videoHeight||480)/(camVideo.videoWidth||640));
-    createImageBitmap(camVideo,{resizeWidth:w,resizeHeight:h,resizeQuality:'medium'}).catch(()=>createImageBitmap(camVideo))
+    (w?createImageBitmap(camVideo,{resizeWidth:w,resizeHeight:h,resizeQuality:'medium'}):createImageBitmap(camVideo)).catch(()=>createImageBitmap(camVideo))
       .then(b=>hw.postMessage({type:'frame',bmp:b,t:performance.now()},[b])).catch(()=>{hwBusy=false;});}
   else if(hl){try{gotHands(hl.detectForVideo(camVideo,performance.now()).landmarks);}catch(e){}}}
 let rvfcOn=false;
@@ -1104,12 +1106,12 @@ function handsUpdate(hov,dt){if(!handsOn||(!hw&&!hl))return false;pumpHands();
     if(!raw||(now-handT>450)){H.g.visible=false;H.dot.visible=false;if(H.pinch&&H.drag)endDrag(H);H.pinch=false;H.f=null;H.lm=null;H.prev=null;H.hold=0;H.dwell=0;H.gest='';return;}
     H.g.visible=true;any=true;
     if(H.stamp!==handStamp){const tnow=now/1000,fdt=Math.max(.01,Math.min(.2,tnow-(H.t||tnow-.033)));H.t=tnow;H.stamp=handStamp;
-      if(!H.f)H.f=raw.map(()=>[new OneEuro(1.2,10),new OneEuro(1.2,10),new OneEuro(1,3)]);
+      if(!H.f)H.f=raw.map(()=>[new OneEuro(1,6),new OneEuro(1,6),new OneEuro(.8,2)]);
       H.prev=H.lm;H.t0=H.t1;H.t1=now;
       H.lm=raw.map((p,j)=>({x:H.f[j][0].f(p.x,fdt),y:H.f[j][1].f(p.y,fdt),z:H.f[j][2].f(p.z,fdt)}));}
     /* предсказание: досчитываем, где рука сейчас, пока ИИ обрабатывает следующий кадр */
     let lm=H.lm;
-    if(H.prev&&S.predict&&H.t1>H.t0){const span=H.t1-H.t0,a=Math.min(1,(now-H.t1)/span)*.85;
+    if(H.prev&&S.predict&&H.t1>H.t0){const span=H.t1-H.t0,a=Math.min(.6,(now-H.t1)/span)*.6;
       lm=H.lm.map((p,j)=>({x:p.x+(p.x-H.prev[j].x)*a,y:p.y+(p.y-H.prev[j].y)*a,z:p.z}));}
     const [px,py]=ndc(lm[8]);ray.setFromCamera(_v2.set(px,py),camera);
     let h=ray.intersectObjects(targets(),false)[0],info=hitInfo(h);
